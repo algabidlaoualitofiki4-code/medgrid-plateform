@@ -1,8 +1,12 @@
-# MedGrid Frontend (React + TypeScript + Nginx)
+# MedGrid Frontend (React + JavaScript + Nginx)
 
-## Structure des modules par responsable
-- `src/api/` & `src/auth/` & `src/App.tsx` : Coque applicative, client HTTP (JWT, X-Correlation-Id, RFC 7807)
-- `src/features/admissions/` : Patients, assistant d'admission 3 étapes, mode dégradé
-- `src/features/telemetry/` : Grille des lits en direct et courbes constantes
-- `src/features/billing/` : Vérification droits mutuelle, factures, PDF, paiements
-- `src/features/planning/` & `src/features/system/` : Calendrier RDV, bandeau alertes SSE, audit & santé système
+The frontend is written entirely in `.js` and `.jsx`:
+
+- `src/models/` contains role and RFC 7807 problem models.
+- `src/views/` contains the login, protected routes, app shell and problem alert.
+- `src/controllers/` contains authentication state and the HTTP client, including bearer
+  tokens, correlation IDs and automatic refresh after `401`.
+- `src/App.jsx` defines the application routes; `src/main.jsx` mounts the React application.
+
+Build locally with `npm ci && npm run build`. The Nginx container serves the SPA and proxies
+`/api/` requests to the MedGrid gateway.
