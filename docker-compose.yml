@@ -6,7 +6,21 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    volumes:
+      medgrid-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: medgrid-frontend
+    profiles: ["core"]
+    ports:
+      - "80:80"
+    depends_on:
+      medgrid-gateway:
+        condition: service_healthy
+    networks:
+      - frontend
+
+volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./infra/postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
     networks:
