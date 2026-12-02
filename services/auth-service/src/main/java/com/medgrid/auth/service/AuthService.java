@@ -12,23 +12,26 @@ import com.medgrid.auth.model.UserEntity;
 import com.medgrid.auth.repository.UserRepository;
 import com.medgrid.auth.service.JwtTokenService;
 import java.time.Instant;
+import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuthService {
+  private static final Logger LOGGER = LoggerFactory.getLogger(AuthService.class);
+  private static final int MAX_LOGGED_IDENTIFIER_LENGTH = 180;
+
   private final UserRepository userRepository;
   private final RefreshTokenRepository refreshTokenRepository;
-  private final AuthenticationManager authenticationManager;
   private final PasswordEncoder passwordEncoder;
   private final JwtTokenService tokenService;
   private final long refreshTtlSeconds;
@@ -36,13 +39,11 @@ public class AuthService {
   public AuthService(
       UserRepository userRepository,
       RefreshTokenRepository refreshTokenRepository,
-      AuthenticationManager authenticationManager,
       PasswordEncoder passwordEncoder,
       JwtTokenService tokenService,
       @Value("${medgrid.security.jwt.refresh-token-ttl-seconds:28800}") long refreshTtlSeconds) {
     this.userRepository = userRepository;
     this.refreshTokenRepository = refreshTokenRepository;
-    this.authenticationManager = authenticationManager;
     this.passwordEncoder = passwordEncoder;
     this.tokenService = tokenService;
     this.refreshTtlSeconds = refreshTtlSeconds;
@@ -50,14 +51,41 @@ public class AuthService {
 
   @Transactional
   public TokenResponse login(LoginRequest request) {
-    Authentication authentication =
-        authenticationManager.authenticate(
-            new UsernamePasswordAuthenticationToken(request.username(), request.password()));
-    UserEntity user =
-        userRepository
-            .findByUsername(authentication.getName())
-            .orElseThrow(() -> new BadCredentialsException("Invalid credentials"));
+    String identifier =
+        request == null || request.username() == null ? "" : request.username().trim();
+    if (identifier.isEmpty()) {
+      throw rejectLogin(identifier, "user-not-found");
+    }
+
+    Optional<UserEntity> matchingUser =
+        userRepository.findByUsernameIgnoreCaseOrEmailIgnoreCase(identifier, identifier);
+    if (matchingUser.isEmpty()) {
+      throw rejectLogin(identifier, "user-not-found");
+    }
+
+    UserEntity user = matchingUser.get();
+    if (!user.isEnabled()) {
+      throw rejectLogin(identifier, "account-disabled");
+    }
+    if (request.password() == null
+        || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+      throw rejectLogin(identifier, "password-mismatch");
+    }
     return issueTokenPair(user);
+  }
+
+  private static BadCredentialsException rejectLogin(String identifier, String reason) {
+    String safeIdentifier =
+        identifier.isEmpty()
+            ? "<empty>"
+            : identifier
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("[\\p{Cntrl}]", "?");
+    if (safeIdentifier.length() > MAX_LOGGED_IDENTIFIER_LENGTH) {
+      safeIdentifier = safeIdentifier.substring(0, MAX_LOGGED_IDENTIFIER_LENGTH);
+    }
+    LOGGER.warn("Login rejected for identifier='{}': {}", safeIdentifier, reason);
+    return new BadCredentialsException("Invalid credentials");
   }
 
   @Transactional
@@ -89,24 +117,33 @@ public class AuthService {
     return toProfile(findUser(username));
   }
 
+  @Transactional(readOnly = true)
+  public java.util.List<UserProfileResponse> getUsers() {
+    return userRepository.findAllByOrderByUsernameAsc().stream()
+        .map(AuthService::toProfile)
+        .toList();
+  }
+
   @Transactional
   public UserProfileResponse createUser(CreateUserRequest request) {
-    if (userRepository.existsByUsername(request.username())) {
+    String username = request.username().trim();
+    String email = request.email().trim();
+    if (userRepository.existsByUsernameIgnoreCase(username)) {
       throw new ConflictException("Username is already in use");
     }
-    if (userRepository.existsByEmail(request.email())) {
+    if (userRepository.existsByEmailIgnoreCase(email)) {
       throw new ConflictException("Email is already in use");
     }
     UserEntity user =
         new UserEntity(
             UUID.randomUUID(),
-            request.username(),
-            request.email(),
+            username,
+            email,
             passwordEncoder.encode(request.password()),
-            request.fullName(),
+            request.fullName().trim(),
             true,
             Instant.now(),
-            Set.copyOf(request.roles()));
+            request.resolvedRoles());
     return toProfile(userRepository.save(user));
   }
 

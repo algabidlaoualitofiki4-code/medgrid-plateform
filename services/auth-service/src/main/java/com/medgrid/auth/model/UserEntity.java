@@ -89,6 +89,10 @@ public class UserEntity {
     return active;
   }
 
+  public boolean isEnabled() {
+    return active;
+  }
+
   public Instant getCreatedAt() {
     return createdAt;
   }

@@ -7,6 +7,7 @@ import com.medgrid.auth.model.RefreshTokenRequest;
 import com.medgrid.auth.model.TokenResponse;
 import com.medgrid.auth.model.UserProfileResponse;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -45,6 +46,12 @@ public class AuthController {
   @GetMapping("/me")
   public UserProfileResponse me(@AuthenticationPrincipal String username) {
     return authService.getCurrentUser(username);
+  }
+
+  @GetMapping("/users")
+  @PreAuthorize("hasRole('ADMIN')")
+  public List<UserProfileResponse> users() {
+    return authService.getUsers();
   }
 
   @PostMapping("/users")

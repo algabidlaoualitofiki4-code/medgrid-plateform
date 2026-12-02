@@ -26,7 +26,7 @@ class AuthControllerTest {
   @BeforeEach
   void setUp() {
     AuthService authService =
-        new AuthService(null, null, null, null, null, 3600) {
+        new AuthService(null, null, null, null, 3600) {
           @Override
           public TokenResponse login(LoginRequest request) {
             return new TokenResponse(
@@ -56,6 +56,18 @@ class AuthControllerTest {
                 request.fullName(),
                 Set.of(Role.MEDECIN.name()),
                 true);
+          }
+
+          @Override
+          public java.util.List<UserProfileResponse> getUsers() {
+            return java.util.List.of(
+                new UserProfileResponse(
+                    java.util.UUID.randomUUID(),
+                    "admin",
+                    "admin@medgrid.local",
+                    "Admin",
+                    Set.of(Role.ADMIN.name()),
+                    true));
           }
         };
     RsaKeyProvider keyProvider = new RsaKeyProvider("", "");
@@ -107,9 +119,17 @@ class AuthControllerTest {
                 .content(
                     "{\"username\":\"new-doctor\",\"email\":\"new@example.test\","
                         + "\"password\":\"secret\",\"fullName\":\"New Doctor\","
-                        + "\"roles\":[\"MEDECIN\"]}"))
+                        + "\"role\":\"MEDECIN\"}"))
         .andExpect(status().isCreated())
         .andExpect(content().json("{\"username\":\"new-doctor\",\"active\":true}"));
+  }
+
+  @Test
+  void usersReturnsExistingAccounts() throws Exception {
+    mockMvc
+        .perform(get("/api/v1/auth/users"))
+        .andExpect(status().isOk())
+        .andExpect(content().json("[{\"username\":\"admin\",\"email\":\"admin@medgrid.local\"}]"));
   }
 
   @Test

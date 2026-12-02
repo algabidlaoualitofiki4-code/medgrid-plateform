@@ -2,9 +2,11 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './controllers/AuthContext';
 import { ROLES } from './models/auth';
 import { AppShell } from './views/AppShell';
+import { DashboardPage } from './views/DashboardPage';
 import { LoginPage } from './views/LoginPage';
 import { ModulePlaceholder } from './views/ModulePlaceholder';
 import { ProtectedRoute } from './views/ProtectedRoute';
+import { SystemPage } from './views/SystemPage';
 
 function RoleRoute({ roles, title }) {
   return (
@@ -22,7 +24,8 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route element={<ProtectedRoute />}>
             <Route element={<AppShell />}>
-              <Route index element={<Navigate to="/admissions" replace />} />
+              <Route index element={<Navigate to="/dashboard" replace />} />
+              <Route path="/dashboard" element={<DashboardPage />} />
               <Route
                 path="/admissions"
                 element={
@@ -50,7 +53,11 @@ export default function App() {
               />
               <Route
                 path="/system"
-                element={<RoleRoute roles={[ROLES.ADMIN]} title="Santé du système" />}
+                element={
+                  <ProtectedRoute allowedRoles={[ROLES.ADMIN]}>
+                    <SystemPage />
+                  </ProtectedRoute>
+                }
               />
             </Route>
           </Route>

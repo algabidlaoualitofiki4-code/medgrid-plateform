@@ -165,19 +165,29 @@ public class JwtGatewayAuthenticationFilter implements GlobalFilter, Ordered {
   private static boolean isPublic(ServerWebExchange exchange) {
     String path = exchange.getRequest().getURI().getPath();
     String method = exchange.getRequest().getMethod().name();
-    return (path.equals("/api/v1/auth/login")
-                || path.equals("/api/v1/auth/refresh")
-                || path.equals("/api/v1/auth/logout"))
-            && method.equals("POST")
-        || path.equals("/.well-known/jwks.json") && method.equals("GET")
-        || path.startsWith("/actuator/")
-        || path.equals("/fallback");
+    boolean corsPreflight =
+        method.equals("OPTIONS")
+            && exchange.getRequest().getHeaders().containsKey("Origin")
+            && exchange
+                .getRequest()
+                .getHeaders()
+                .containsKey("Access-Control-Request-Method");
+    if (corsPreflight || path.startsWith("/actuator/") || path.equals("/fallback")) {
+      return true;
+    }
+    if (path.equals("/api/v1/auth/login")
+        || path.equals("/api/v1/auth/refresh")
+        || path.equals("/api/v1/auth/logout")) {
+      return method.equals("POST");
+    }
+    return path.equals("/.well-known/jwks.json") && method.equals("GET");
   }
 
   private static boolean isAuthorized(ServerWebExchange exchange, List<String> roles) {
     String path = exchange.getRequest().getURI().getPath();
     String method = exchange.getRequest().getMethod().name();
-    if (path.equals("/api/v1/auth/users") && method.equals("POST")) {
+    if (path.equals("/api/v1/auth/users")
+        && (method.equals("GET") || method.equals("POST"))) {
       return roles.contains("ADMIN");
     }
     if (path.equals("/api/v1/factures") || path.startsWith("/api/v1/factures/")) {

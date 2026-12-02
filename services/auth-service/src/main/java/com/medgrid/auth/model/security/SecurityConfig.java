@@ -1,12 +1,11 @@
 package com.medgrid.auth.model.security;
 
-import com.medgrid.auth.repository.UserRepository;
 import com.medgrid.auth.controller.JwtAuthenticationFilter;
+import com.medgrid.auth.model.UserEntity;
+import com.medgrid.auth.repository.UserRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -16,7 +15,6 @@ import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
@@ -31,10 +29,11 @@ public class SecurityConfig {
 
   @Bean
   UserDetailsService userDetailsService(UserRepository users) {
-    return username ->
+    return identifier ->
         users
-            .findByUsername(username)
-            .filter(user -> user.isActive())
+            .findByUsernameIgnoreCaseOrEmailIgnoreCase(
+                identifier.trim(), identifier.trim())
+            .filter(UserEntity::isEnabled)
             .map(
                 user ->
                     User.withUsername(user.getUsername())
@@ -45,20 +44,6 @@ public class SecurityConfig {
                                 .toList())
                         .build())
             .orElseThrow(() -> new UsernameNotFoundException("Invalid username or password"));
-  }
-
-  @Bean
-  DaoAuthenticationProvider authenticationProvider(
-      UserDetailsService userDetailsService, PasswordEncoder passwordEncoder) {
-    DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
-    provider.setUserDetailsService(userDetailsService);
-    provider.setPasswordEncoder(passwordEncoder);
-    return provider;
-  }
-
-  @Bean
-  AuthenticationManager authenticationManager(DaoAuthenticationProvider provider) {
-    return provider::authenticate;
   }
 
   @Bean

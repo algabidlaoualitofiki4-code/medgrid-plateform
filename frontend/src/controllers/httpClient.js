@@ -87,9 +87,8 @@ export async function apiFetch(path, options = {}) {
         if (refreshedTokens) {
           return execute(true);
         }
-      } else {
-        clearStoredTokens();
-        window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+      } else if (retry) {
+        expireStoredSession();
       }
     }
     return response;
@@ -127,16 +126,14 @@ async function refreshTokens() {
           body: JSON.stringify({ refreshToken: tokens.refreshToken }),
         });
         if (!response.ok) {
-          clearStoredTokens();
-          window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+          expireStoredSession();
           return null;
         }
         const result = await response.json();
         storeTokens(result);
         return result;
       } catch {
-        clearStoredTokens();
-        window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+        expireStoredSession();
         return null;
       }
     })().finally(() => {
@@ -144,6 +141,14 @@ async function refreshTokens() {
     });
   }
   return refreshInFlight;
+}
+
+function expireStoredSession() {
+  if (!getStoredTokens()?.refreshToken) {
+    return;
+  }
+  clearStoredTokens();
+  window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
 }
 
 async function parseProblem(response, correlationId) {

@@ -92,6 +92,98 @@ class JwtGatewayAuthenticationFilterTest {
         exchange.getResponse().getHeaders().getContentType());
   }
 
+  @Test
+  void allowsCorsPreflightForLoginWithoutBearerToken() {
+    MockServerWebExchange exchange =
+        MockServerWebExchange.from(
+            MockServerHttpRequest.options("/api/v1/auth/login")
+                .header("Origin", "http://localhost:5173")
+                .header("Access-Control-Request-Method", "POST")
+                .header("Access-Control-Request-Headers", "content-type,x-correlation-id")
+                .build());
+    AtomicReference<ServerWebExchange> forwarded = new AtomicReference<>();
+
+    StepVerifier.create(
+            filter.filter(
+                exchange,
+                forwardedExchange -> {
+                  forwarded.set(forwardedExchange);
+                  return Mono.empty();
+                }))
+        .verifyComplete();
+
+    assertNotNull(forwarded.get());
+    assertEquals(
+        "http://localhost:5173",
+        forwarded.get().getRequest().getHeaders().getFirst("Origin"));
+  }
+
+  @Test
+  void allowsAnonymousPostToLoginEndpoint() {
+    MockServerWebExchange exchange =
+        MockServerWebExchange.from(
+            MockServerHttpRequest.post("/api/v1/auth/login")
+                .header("Content-Type", "application/json")
+                .build());
+    AtomicReference<ServerWebExchange> forwarded = new AtomicReference<>();
+
+    StepVerifier.create(
+            filter.filter(
+                exchange,
+                forwardedExchange -> {
+                  forwarded.set(forwardedExchange);
+                  return Mono.empty();
+                }))
+        .verifyComplete();
+
+    assertNotNull(forwarded.get());
+  }
+
+  @Test
+  void allowsAdminToListUsersButRejectsOtherRoles() throws Exception {
+    MockServerWebExchange adminExchange =
+        MockServerWebExchange.from(
+            MockServerHttpRequest.get("/api/v1/auth/users")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + createToken(List.of("ADMIN")))
+                .build());
+    AtomicReference<ServerWebExchange> forwarded = new AtomicReference<>();
+
+    StepVerifier.create(
+            filter.filter(
+                adminExchange,
+                forwardedExchange -> {
+                  forwarded.set(forwardedExchange);
+                  return Mono.empty();
+                }))
+        .verifyComplete();
+
+    assertNotNull(forwarded.get());
+
+    MockServerWebExchange doctorExchange =
+        MockServerWebExchange.from(
+            MockServerHttpRequest.get("/api/v1/auth/users")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + createToken(List.of("MEDECIN")))
+                .build());
+
+    StepVerifier.create(
+            filter.filter(doctorExchange, ignored -> Mono.error(new AssertionError())))
+        .verifyComplete();
+
+    assertEquals(HttpStatus.FORBIDDEN, doctorExchange.getResponse().getStatusCode());
+
+    MockServerWebExchange doctorCreateExchange =
+        MockServerWebExchange.from(
+            MockServerHttpRequest.post("/api/v1/auth/users")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + createToken(List.of("MEDECIN")))
+                .build());
+
+    StepVerifier.create(
+            filter.filter(doctorCreateExchange, ignored -> Mono.error(new AssertionError())))
+        .verifyComplete();
+
+    assertEquals(HttpStatus.FORBIDDEN, doctorCreateExchange.getResponse().getStatusCode());
+  }
+
   private String createToken(List<String> roles) throws Exception {
     String header = encode(Map.of("alg", "RS256", "kid", "test-key", "typ", "JWT"));
     String claims =

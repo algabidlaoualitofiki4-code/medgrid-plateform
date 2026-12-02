@@ -103,7 +103,9 @@ export function AuthProvider({ children }) {
   }, []);
 
   const hasRole = useCallback(
-    (...roles) => roles.some((role) => user?.roles.includes(role)),
+    (...roles) =>
+      Array.isArray(user?.roles) &&
+      roles.some((role) => user.roles.includes(role)),
     [user],
   );
 
