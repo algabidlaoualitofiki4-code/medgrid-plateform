@@ -1,11 +1,27 @@
+# syntax=docker/dockerfile:1.7
+
 # Build stage (contexte = racine du monorepo)
 FROM maven:3.9.9-eclipse-temurin-17-alpine AS build
 ARG SERVICE_NAME
 WORKDIR /workspace
-COPY pom.xml .
+ENV MAVEN_OPTS="-Xmx512m -XX:+UseSerialGC"
+
+COPY pom.xml ./pom.xml
+COPY services/admission-service/pom.xml ./services/admission-service/pom.xml
+COPY services/alert-service/pom.xml ./services/alert-service/pom.xml
+COPY services/audit-service/pom.xml ./services/audit-service/pom.xml
+COPY services/auth-service/pom.xml ./services/auth-service/pom.xml
+COPY services/billing-service/pom.xml ./services/billing-service/pom.xml
+COPY services/device-simulator/pom.xml ./services/device-simulator/pom.xml
+COPY services/insurance-service/pom.xml ./services/insurance-service/pom.xml
+COPY services/medgrid-gateway/pom.xml ./services/medgrid-gateway/pom.xml
+COPY services/planning-service/pom.xml ./services/planning-service/pom.xml
+COPY services/telemetry-service/pom.xml ./services/telemetry-service/pom.xml
+RUN --mount=type=cache,target=/root/.m2 mvn -B -pl services/${SERVICE_NAME} -am dependency:go-offline
+
 COPY contracts ./contracts
 COPY services ./services
-RUN mvn -pl services/${SERVICE_NAME} -am clean package -DskipTests
+RUN --mount=type=cache,target=/root/.m2 mvn -B -pl services/${SERVICE_NAME} -am package -DskipTests
 
 # Runtime stage
 FROM eclipse-temurin:17-jre-alpine

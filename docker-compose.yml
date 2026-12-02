@@ -2,39 +2,48 @@ services:
   postgres:
     image: postgres:16-alpine
     container_name: medgrid-postgres
-    profiles: ["core"]
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      medgrid-frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-    container_name: medgrid-frontend
-    profiles: ["core"]
-    ports:
-      - "80:80"
-    depends_on:
-      medgrid-gateway:
-        condition: service_healthy
-    networks:
-      - frontend
-
-volumes:
+      POSTGRES_USER: ${POSTGRES_USER:-medgrid}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme_pg_secret}
+    volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./infra/postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
     networks:
       - backend
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-medgrid}"]
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 10s
+
+  postgres-init:
+    image: postgres:16-alpine
+    container_name: medgrid-postgres-init
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-medgrid}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-changeme_pg_secret}
+      PGDATABASE: postgres
+    command:
+      - sh
+      - -ec
+      - |
+        for db in auth_db admission_db planning_db alert_db insurance_db billing_db; do
+          exists="$$(psql -w -tA -c "SELECT 1 FROM pg_database WHERE datname = '$$db'")"
+          if [ "$$exists" != "1" ]; then
+            createdb -w "$$db"
+          fi
+        done
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - backend
+    restart: "no"
 
   mongodb:
     image: mongo:7
     container_name: medgrid-mongodb
-    profiles: ["core"]
     volumes:
       - mongo_data:/data/db
     networks:
@@ -44,11 +53,12 @@ volumes:
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 10s
 
   redis:
     image: redis:7-alpine
     container_name: medgrid-redis
-    profiles: ["core"]
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:-changeme_redis_secret}"]
     networks:
       - backend
     healthcheck:
@@ -56,14 +66,16 @@ volumes:
       interval: 5s
       timeout: 3s
       retries: 10
+      start_period: 5s
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-changeme_redis_secret}
 
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
     container_name: medgrid-rabbitmq
-    profiles: ["core"]
     environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-medgrid}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-changeme_rabbit_secret}
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
     networks:
@@ -73,6 +85,7 @@ volumes:
       interval: 10s
       timeout: 5s
       retries: 10
+      start_period: 20s
 
   auth-service:
     build:
@@ -81,15 +94,22 @@ volumes:
       args:
         SERVICE_NAME: auth-service
     container_name: medgrid-auth
-    profiles: ["core"]
     environment:
       SERVER_PORT: 8081
       DB_URL: jdbc:postgresql://postgres:5432/auth_db
-      DB_USER: ${POSTGRES_USER}
-      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_USER: ${POSTGRES_USER:-medgrid}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-changeme_pg_secret}
+      DDL_AUTO: update
+      DEMO_USERS_ENABLED: ${DEMO_USERS_ENABLED:-true}
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-Algabid@04tofiki}
+      JWT_ISSUER: ${JWT_ISSUER:-medgrid-auth-service}
+      JWT_PRIVATE_KEY_PEM: ${JWT_PRIVATE_KEY_PEM:-}
+      JWT_PUBLIC_KEY_PEM: ${JWT_PUBLIC_KEY_PEM:-}
     depends_on:
       postgres:
         condition: service_healthy
+      postgres-init:
+        condition: service_completed_successfully
     networks:
       - backend
     healthcheck:
@@ -97,6 +117,7 @@ volumes:
       interval: 10s
       timeout: 5s
       retries: 10
+      start_period: 50s
 
   admission-service:
     build:
@@ -105,18 +126,20 @@ volumes:
       args:
         SERVICE_NAME: admission-service
     container_name: medgrid-admission
-    profiles: ["core"]
     environment:
       SERVER_PORT: 8082
       DB_URL: jdbc:postgresql://postgres:5432/admission_db
-      DB_USER: ${POSTGRES_USER}
-      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_USER: ${POSTGRES_USER:-medgrid}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-changeme_pg_secret}
+      DDL_AUTO: update
       RABBITMQ_HOST: rabbitmq
-      RABBITMQ_USERNAME: ${RABBITMQ_USER}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      RABBITMQ_USERNAME: ${RABBITMQ_USER:-medgrid}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-changeme_rabbit_secret}
     depends_on:
       postgres:
         condition: service_healthy
+      postgres-init:
+        condition: service_completed_successfully
       rabbitmq:
         condition: service_healthy
     networks:
@@ -126,6 +149,7 @@ volumes:
       interval: 10s
       timeout: 5s
       retries: 10
+      start_period: 50s
 
   planning-service:
     build:
@@ -134,18 +158,20 @@ volumes:
       args:
         SERVICE_NAME: planning-service
     container_name: medgrid-planning
-    profiles: ["core"]
     environment:
       SERVER_PORT: 8083
       DB_URL: jdbc:postgresql://postgres:5432/planning_db
-      DB_USER: ${POSTGRES_USER}
-      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_USER: ${POSTGRES_USER:-medgrid}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-changeme_pg_secret}
+      DDL_AUTO: update
       RABBITMQ_HOST: rabbitmq
-      RABBITMQ_USERNAME: ${RABBITMQ_USER}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      RABBITMQ_USERNAME: ${RABBITMQ_USER:-medgrid}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-changeme_rabbit_secret}
     depends_on:
       postgres:
         condition: service_healthy
+      postgres-init:
+        condition: service_completed_successfully
       rabbitmq:
         condition: service_healthy
     networks:
@@ -155,6 +181,7 @@ volumes:
       interval: 10s
       timeout: 5s
       retries: 10
+      start_period: 50s
 
   telemetry-service:
     build:
@@ -163,14 +190,13 @@ volumes:
       args:
         SERVICE_NAME: telemetry-service
     container_name: medgrid-telemetry
-    profiles: ["core"]
     environment:
       SERVER_PORT: 8084
       GRPC_SERVER_PORT: 9090
       MONGO_URI: mongodb://mongodb:27017/telemetry_db
       RABBITMQ_HOST: rabbitmq
-      RABBITMQ_USERNAME: ${RABBITMQ_USER}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      RABBITMQ_USERNAME: ${RABBITMQ_USER:-medgrid}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-changeme_rabbit_secret}
     depends_on:
       mongodb:
         condition: service_healthy
@@ -183,6 +209,7 @@ volumes:
       interval: 10s
       timeout: 5s
       retries: 10
+      start_period: 50s
 
   alert-service:
     build:
@@ -191,18 +218,20 @@ volumes:
       args:
         SERVICE_NAME: alert-service
     container_name: medgrid-alert
-    profiles: ["core"]
     environment:
       SERVER_PORT: 8085
       DB_URL: jdbc:postgresql://postgres:5432/alert_db
-      DB_USER: ${POSTGRES_USER}
-      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_USER: ${POSTGRES_USER:-medgrid}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-changeme_pg_secret}
+      DDL_AUTO: update
       RABBITMQ_HOST: rabbitmq
-      RABBITMQ_USERNAME: ${RABBITMQ_USER}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      RABBITMQ_USERNAME: ${RABBITMQ_USER:-medgrid}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-changeme_rabbit_secret}
     depends_on:
       postgres:
         condition: service_healthy
+      postgres-init:
+        condition: service_completed_successfully
       rabbitmq:
         condition: service_healthy
     networks:
@@ -212,6 +241,7 @@ volumes:
       interval: 10s
       timeout: 5s
       retries: 10
+      start_period: 50s
 
   insurance-service:
     build:
@@ -220,15 +250,17 @@ volumes:
       args:
         SERVICE_NAME: insurance-service
     container_name: medgrid-insurance
-    profiles: ["core"]
     environment:
       SERVER_PORT: 8086
       DB_URL: jdbc:postgresql://postgres:5432/insurance_db
-      DB_USER: ${POSTGRES_USER}
-      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_USER: ${POSTGRES_USER:-medgrid}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-changeme_pg_secret}
+      DDL_AUTO: update
     depends_on:
       postgres:
         condition: service_healthy
+      postgres-init:
+        condition: service_completed_successfully
     networks:
       - backend
     healthcheck:
@@ -236,6 +268,7 @@ volumes:
       interval: 10s
       timeout: 5s
       retries: 10
+      start_period: 50s
 
   billing-service:
     build:
@@ -244,18 +277,20 @@ volumes:
       args:
         SERVICE_NAME: billing-service
     container_name: medgrid-billing
-    profiles: ["core"]
     environment:
       SERVER_PORT: 8087
       DB_URL: jdbc:postgresql://postgres:5432/billing_db
-      DB_USER: ${POSTGRES_USER}
-      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_USER: ${POSTGRES_USER:-medgrid}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-changeme_pg_secret}
+      DDL_AUTO: update
       RABBITMQ_HOST: rabbitmq
-      RABBITMQ_USERNAME: ${RABBITMQ_USER}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      RABBITMQ_USERNAME: ${RABBITMQ_USER:-medgrid}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-changeme_rabbit_secret}
     depends_on:
       postgres:
         condition: service_healthy
+      postgres-init:
+        condition: service_completed_successfully
       rabbitmq:
         condition: service_healthy
     networks:
@@ -265,6 +300,7 @@ volumes:
       interval: 10s
       timeout: 5s
       retries: 10
+      start_period: 50s
 
   audit-service:
     build:
@@ -273,13 +309,12 @@ volumes:
       args:
         SERVICE_NAME: audit-service
     container_name: medgrid-audit
-    profiles: ["core"]
     environment:
       SERVER_PORT: 8088
       MONGO_URI: mongodb://mongodb:27017/audit_db
       RABBITMQ_HOST: rabbitmq
-      RABBITMQ_USERNAME: ${RABBITMQ_USER}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      RABBITMQ_USERNAME: ${RABBITMQ_USER:-medgrid}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-changeme_rabbit_secret}
     depends_on:
       mongodb:
         condition: service_healthy
@@ -292,6 +327,7 @@ volumes:
       interval: 10s
       timeout: 5s
       retries: 10
+      start_period: 50s
 
   device-simulator:
     build:
@@ -300,7 +336,6 @@ volumes:
       args:
         SERVICE_NAME: device-simulator
     container_name: medgrid-simulator
-    profiles: ["chaos"]
     environment:
       SERVER_PORT: 8089
     depends_on:
@@ -308,6 +343,12 @@ volumes:
         condition: service_healthy
     networks:
       - backend
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8089/actuator/health | grep UP || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 50s
 
   medgrid-gateway:
     build:
@@ -316,12 +357,23 @@ volumes:
       args:
         SERVICE_NAME: medgrid-gateway
     container_name: medgrid-gateway
-    profiles: ["core"]
     ports:
       - "8080:8080"
     environment:
       SERVER_PORT: 8080
       REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-changeme_redis_secret}
+      JWKS_URI: http://auth-service:8081/.well-known/jwks.json
+      JWT_ISSUER: ${JWT_ISSUER:-medgrid-auth-service}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:3000,http://localhost}
+      AUTH_SERVICE_URI: http://auth-service:8081
+      ADMISSION_SERVICE_URI: http://admission-service:8082
+      PLANNING_SERVICE_URI: http://planning-service:8083
+      TELEMETRY_SERVICE_URI: http://telemetry-service:8084
+      ALERT_SERVICE_URI: http://alert-service:8085
+      INSURANCE_SERVICE_URI: http://insurance-service:8086
+      BILLING_SERVICE_URI: http://billing-service:8087
+      AUDIT_SERVICE_URI: http://audit-service:8088
     depends_on:
       redis:
         condition: service_healthy
@@ -335,6 +387,20 @@ volumes:
       interval: 10s
       timeout: 5s
       retries: 10
+      start_period: 50s
+
+  medgrid-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: medgrid-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      medgrid-gateway:
+        condition: service_healthy
+    networks:
+      - frontend
 
   prometheus:
     image: prom/prometheus:v2.54.1
