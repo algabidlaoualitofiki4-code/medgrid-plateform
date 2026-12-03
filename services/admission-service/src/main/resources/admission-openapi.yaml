@@ -1,0 +1,244 @@
+openapi: 3.0.3
+info:
+  title: MedGrid Admission Service API
+  description: API for patient admission management — part of MedGrid platform
+  version: 1.0.0
+  contact:
+    name: Member 2 (Admission Team)
+
+servers:
+  - url: http://localhost:8082
+    description: Local development
+  - url: https://api.medgrid.com/admission
+    description: Production (via gateway)
+
+tags:
+  - name: Patients
+    description: Patient management endpoints
+
+paths:
+  /api/v1/patients:
+    post:
+      summary: Create a new patient
+      description: Creates a patient record. Returns 409 if MRN already exists.
+      operationId: createPatient
+      tags:
+        - Patients
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientCreateRequest'
+      responses:
+        '201':
+          description: Patient created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/patients/{id}:
+    get:
+      summary: Get patient by ID
+      operationId: getPatientById
+      tags:
+        - Patients
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Patient found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientDTO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/patients/mrn/{mrn}:
+    get:
+      summary: Get patient by Medical Record Number
+      operationId: getPatientByMRN
+      tags:
+        - Patients
+      parameters:
+        - name: mrn
+          in: path
+          required: true
+          schema:
+            type: string
+            example: "MRN001"
+      responses:
+        '200':
+          description: Patient found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientDTO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/patients/search:
+    get:
+      summary: Search patients by criteria
+      description: Search by lastName, dateOfBirth, or both. At least one parameter required.
+      operationId: searchPatients
+      tags:
+        - Patients
+      parameters:
+        - name: lastName
+          in: query
+          required: false
+          schema:
+            type: string
+          example: "Doe"
+        - name: dateOfBirth
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          example: "1990-01-15"
+      responses:
+        '200':
+          description: List of matching patients (empty if none)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PatientDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+components:
+  schemas:
+    PatientDTO:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        firstName:
+          type: string
+          example: "John"
+        lastName:
+          type: string
+          example: "Doe"
+        dateOfBirth:
+          type: string
+          format: date
+          example: "1990-01-15"
+        gender:
+          type: string
+          enum: [MALE, FEMALE, OTHER]
+        email:
+          type: string
+          format: email
+          example: "john.doe@example.com"
+        phone:
+          type: string
+          example: "+1234567890"
+        medicalRecordNumber:
+          type: string
+          example: "MRN001"
+        address:
+          type: string
+          example: "123 Main St, City"
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+        - firstName
+        - lastName
+        - dateOfBirth
+        - medicalRecordNumber
+
+    PatientCreateRequest:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        dateOfBirth:
+          type: string
+          format: date
+        gender:
+          type: string
+          enum: [MALE, FEMALE, OTHER]
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        medicalRecordNumber:
+          type: string
+        address:
+          type: string
+      required:
+        - firstName
+        - lastName
+        - dateOfBirth
+        - medicalRecordNumber
+
+    ErrorResponse:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+
+  responses:
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            timestamp: "2024-01-15T10:30:00Z"
+            status: 404
+            error: "Not Found"
+            message: "Patient not found with id: 550e8400-e29b-41d4-a716-446655440000"
+
+    BadRequest:
+      description: Invalid request parameters
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    Conflict:
+      description: Resource already exists
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            timestamp: "2024-01-15T10:30:00Z"
+            status: 409
+            error: "Conflict"
+            message: "Patient with MRN MRN001 already exists"
