@@ -26,7 +26,7 @@ class AuthControllerTest {
   @BeforeEach
   void setUp() {
     AuthService authService =
-        new AuthService(null, null, null, null, 3600) {
+        new AuthService(null, null, null, null, null, 3600) {
           @Override
           public TokenResponse login(LoginRequest request) {
             return new TokenResponse(
@@ -73,7 +73,7 @@ class AuthControllerTest {
     RsaKeyProvider keyProvider = new RsaKeyProvider("", "");
     mockMvc =
         MockMvcBuilders.standaloneSetup(
-                new AuthController(authService), new JwksController(keyProvider))
+                new AuthController(authService, null), new JwksController(keyProvider))
             .build();
   }
 

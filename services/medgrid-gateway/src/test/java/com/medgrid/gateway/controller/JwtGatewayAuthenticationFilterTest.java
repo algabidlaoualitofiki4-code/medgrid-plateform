@@ -140,6 +140,55 @@ class JwtGatewayAuthenticationFilterTest {
   }
 
   @Test
+  void allowsAnonymousPasswordResetRequest() {
+    MockServerWebExchange exchange =
+        MockServerWebExchange.from(
+            MockServerHttpRequest.post("/api/v1/auth/password-reset/request").build());
+    AtomicReference<ServerWebExchange> forwarded = new AtomicReference<>();
+
+    StepVerifier.create(
+            filter.filter(
+                exchange,
+                forwardedExchange -> {
+                  forwarded.set(forwardedExchange);
+                  return Mono.empty();
+                }))
+        .verifyComplete();
+
+    assertNotNull(forwarded.get());
+  }
+
+  @Test
+  void restrictsUserDeletionToAdmins() throws Exception {
+    MockServerWebExchange adminExchange =
+        MockServerWebExchange.from(
+            MockServerHttpRequest.delete("/api/v1/auth/users/123")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + createToken(List.of("ADMIN")))
+                .build());
+    AtomicReference<ServerWebExchange> forwarded = new AtomicReference<>();
+
+    StepVerifier.create(
+            filter.filter(
+                adminExchange,
+                forwardedExchange -> {
+                  forwarded.set(forwardedExchange);
+                  return Mono.empty();
+                }))
+        .verifyComplete();
+    assertNotNull(forwarded.get());
+
+    MockServerWebExchange doctorExchange =
+        MockServerWebExchange.from(
+            MockServerHttpRequest.delete("/api/v1/auth/users/123")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + createToken(List.of("MEDECIN")))
+                .build());
+    StepVerifier.create(
+            filter.filter(doctorExchange, ignored -> Mono.error(new AssertionError())))
+        .verifyComplete();
+    assertEquals(HttpStatus.FORBIDDEN, doctorExchange.getResponse().getStatusCode());
+  }
+
+  @Test
   void allowsAdminToListUsersButRejectsOtherRoles() throws Exception {
     MockServerWebExchange adminExchange =
         MockServerWebExchange.from(

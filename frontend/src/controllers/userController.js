@@ -10,3 +10,9 @@ export function createUser(user) {
     body: user,
   });
 }
+
+export function deleteUser(userId) {
+  return apiFetch(`/api/v1/auth/users/${encodeURIComponent(userId)}`, {
+    method: 'DELETE',
+  });
+}

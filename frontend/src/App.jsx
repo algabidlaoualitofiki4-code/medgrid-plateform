@@ -5,6 +5,7 @@ import { AppShell } from './views/AppShell';
 import { DashboardPage } from './views/DashboardPage';
 import { LoginPage } from './views/LoginPage';
 import { ModulePlaceholder } from './views/ModulePlaceholder';
+import { PasswordResetPage } from './views/PasswordResetPage';
 import { ProtectedRoute } from './views/ProtectedRoute';
 import { SystemPage } from './views/SystemPage';
 
@@ -22,6 +23,7 @@ export default function App() {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/reset-password" element={<PasswordResetPage />} />
           <Route element={<ProtectedRoute />}>
             <Route element={<AppShell />}>
               <Route index element={<Navigate to="/dashboard" replace />} />

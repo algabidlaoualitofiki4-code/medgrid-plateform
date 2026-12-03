@@ -105,6 +105,14 @@ services:
       JWT_ISSUER: ${JWT_ISSUER:-medgrid-auth-service}
       JWT_PRIVATE_KEY_PEM: ${JWT_PRIVATE_KEY_PEM:-}
       JWT_PUBLIC_KEY_PEM: ${JWT_PUBLIC_KEY_PEM:-}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-algabidlaoualitofiki4@gmail.com}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-yqdcokxucviydoov}
+      SMTP_AUTH: ${SMTP_AUTH:-true}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      SMTP_FROM: ${SMTP_FROM:-algabidlaoualitofiki4@gmail.com}
+      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://localhost}
     depends_on:
       postgres:
         condition: service_healthy
@@ -112,6 +120,7 @@ services:
         condition: service_completed_successfully
     networks:
       - backend
+      - frontend
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health | grep UP || exit 1"]
       interval: 10s

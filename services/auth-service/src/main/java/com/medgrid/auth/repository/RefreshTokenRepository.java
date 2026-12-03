@@ -1,6 +1,7 @@
 package com.medgrid.auth.repository;
 
 import com.medgrid.auth.model.RefreshTokenEntity;
+import com.medgrid.auth.model.UserEntity;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.Optional;
@@ -18,4 +19,6 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshTokenEntity
   Optional<RefreshTokenEntity> findByTokenHashForUpdate(@Param("tokenHash") String tokenHash);
 
   long deleteByExpiresAtBefore(Instant now);
+
+  long deleteByUser(UserEntity user);
 }

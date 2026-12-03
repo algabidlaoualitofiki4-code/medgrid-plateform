@@ -1003,7 +1003,7 @@ select:focus-visible {
   place-items: center;
   overflow: hidden;
   padding: 28px 18px;
-  background-color: var(--login-backdrop);
+  background-color: #0c1d36;
 }
 
 .login-visual {
@@ -1031,22 +1031,70 @@ select:focus-visible {
 
 .login-panel {
   position: relative;
-  z-index: 10;
+  z-index: 1;
   display: flex;
-  width: min(100%, 536px);
+  min-width: 0;
   flex-direction: column;
   justify-content: center;
-  padding: 44px 48px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
+  padding: clamp(28px, 4vw, 48px);
   background: var(--surface);
-  box-shadow: 0 20px 52px rgb(15 23 42 / 14%);
   text-align: center;
+}
+
+.login-layout {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: min(1120px, 100%);
+  min-height: min(560px, calc(100svh - 56px));
+  grid-template-columns: minmax(390px, 0.94fr) minmax(0, 1.06fr);
+  overflow: hidden;
+  border: 1px solid rgb(191 219 254 / 22%);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 28px 80px rgb(0 0 0 / 35%);
+}
+
+.login-photo {
+  position: relative;
+  min-height: 500px;
+  overflow: hidden;
+  background: #123154;
+}
+
+.login-photo::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(10 35 69 / 14%), rgb(10 35 69 / 52%));
+  content: '';
+}
+
+.login-photo img {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+  filter: blur(1.5px) saturate(0.82);
+  transform: scale(1.025);
+}
+
+.login-photo-caption {
+  position: absolute;
+  z-index: 1;
+  right: 32px;
+  bottom: 30px;
+  left: 32px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 35%);
 }
 
 .login-brand {
   justify-content: center;
-  margin-bottom: 28px;
+  margin-bottom: 18px;
   color: var(--text);
 }
 
@@ -1060,27 +1108,9 @@ select:focus-visible {
   color: #1d63dc;
 }
 
-.login-panel .eyebrow {
-  margin-bottom: 10px;
-  color: #1d63dc;
-}
-
 .login-panel h1 {
-  font-size: 32px;
-}
-
-.login-intro,
-.login-footnote {
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.65;
-}
-
-.login-intro {
-  max-width: 390px;
-  margin: 12px 0 0;
-  margin-right: auto;
-  margin-left: auto;
+  margin: 0;
+  font-size: 30px;
 }
 
 .login-form,
@@ -1090,8 +1120,8 @@ select:focus-visible {
 }
 
 .login-form {
-  margin-top: 28px;
-  gap: 12px;
+  margin-top: 22px;
+  gap: 8px;
 }
 
 .login-form label,
@@ -1103,7 +1133,54 @@ select:focus-visible {
 }
 
 .login-form label {
+  margin-top: 2px;
   text-align: left;
+}
+
+.login-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.login-back-link {
+  justify-self: center;
+  text-align: center;
+}
+
+.login-recovery-result {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin-top: 20px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.login-recovery-result > svg {
+  color: #1d63dc;
+}
+
+.login-recovery-result p {
+  margin: 0;
+}
+
+.login-recovery-link {
+  padding: 8px 0;
+  border: 0;
+  color: #1d63dc;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.login-recovery-link:hover {
+  color: #1e40af;
+  text-decoration: underline;
 }
 
 .input-with-icon {
@@ -1135,7 +1212,7 @@ select:focus-visible {
 }
 
 .login-form input {
-  min-height: 50px;
+  min-height: 46px;
 }
 
 .input-with-icon input {
@@ -1302,6 +1379,18 @@ select:focus-visible {
   background: var(--surface-card);
 }
 
+:root[data-theme='dark'] .login-recovery-link {
+  color: #93c5fd;
+}
+
+:root[data-theme='dark'] .login-recovery-link:hover {
+  color: #dbeafe;
+}
+
+:root[data-theme='dark'] .login-recovery-result > svg {
+  color: #93c5fd;
+}
+
 :root[data-theme='dark'] .role-pill {
   border-color: #38537b;
   color: #bfdbfe;
@@ -1309,17 +1398,14 @@ select:focus-visible {
 }
 
 .login-submit {
-  width: 100%;
-  margin-top: 12px;
+  width: auto;
+  min-height: 42px;
+  margin-top: 0;
 }
 
-.login-footnote {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 7px;
-  margin: 22px 0 0;
-  font-size: 11px;
+.login-recovery-submit {
+  width: 100%;
+  margin-top: 8px;
 }
 
 .page-heading {
@@ -1571,6 +1657,53 @@ select:focus-visible {
   white-space: nowrap;
 }
 
+.user-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.delete-user-button {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  border-color: #f4c9c4;
+  color: #b42318;
+  background: #fff4f2;
+}
+
+.delete-user-button:hover:not(:disabled) {
+  border-color: #d98b82;
+  color: #7f1d1d;
+  background: #ffe4df;
+}
+
+.delete-user-button:disabled {
+  border-color: var(--border);
+  color: var(--text-muted);
+  background: var(--surface-elevated);
+  opacity: 1;
+}
+
+:root[data-theme='dark'] .delete-user-button {
+  border-color: #74433f;
+  color: #ffb4aa;
+  background: #402726;
+}
+
+:root[data-theme='dark'] .delete-user-button:hover:not(:disabled) {
+  border-color: #a45a53;
+  color: #ffe4df;
+  background: #58302d;
+}
+
+:root[data-theme='dark'] .delete-user-button:disabled {
+  border-color: var(--border);
+  color: var(--text-muted);
+  background: var(--surface-elevated);
+}
+
 .account-status > span {
   width: 7px;
   height: 7px;
@@ -1618,6 +1751,21 @@ select:focus-visible {
 }
 
 @media (max-width: 760px) {
+  .login-layout {
+    width: min(560px, 100%);
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .login-photo {
+    min-height: 220px;
+    grid-row: 1;
+  }
+
+  .login-panel {
+    grid-row: 2;
+  }
+
   .sidebar {
     position: static;
     width: 66px;
@@ -1744,6 +1892,15 @@ select:focus-visible {
     padding: 30px 24px;
   }
 
+  .login-actions {
+    gap: 8px;
+  }
+
+  .login-submit {
+    padding: 11px 10px;
+    font-size: 12px;
+  }
+
   .page-heading {
     align-items: flex-start;
   }
@@ -1781,6 +1938,10 @@ select:focus-visible {
   .account-status {
     margin-left: 47px;
     padding-top: 0;
+  }
+
+  .user-row-actions .account-status {
+    margin-left: 0;
   }
 }
 
