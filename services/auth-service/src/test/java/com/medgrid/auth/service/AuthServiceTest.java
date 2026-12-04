@@ -17,6 +17,7 @@ import com.medgrid.auth.model.RefreshTokenRequest;
 import com.medgrid.auth.model.TokenResponse;
 import com.medgrid.auth.model.RefreshTokenEntity;
 import com.medgrid.auth.repository.RefreshTokenRepository;
+import com.medgrid.auth.repository.PasswordResetTokenRepository;
 import com.medgrid.auth.model.Role;
 import com.medgrid.auth.model.UserEntity;
 import com.medgrid.auth.model.UserProfileResponse;
@@ -41,6 +42,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 class AuthServiceTest {
   @Mock private UserRepository users;
   @Mock private RefreshTokenRepository refreshTokens;
+  @Mock private PasswordResetTokenRepository passwordResetTokens;
   @Mock private PasswordEncoder passwordEncoder;
   private JwtTokenService tokenService;
   private AuthService authService;
@@ -52,7 +54,7 @@ class AuthServiceTest {
         new JwtTokenService(new RsaKeyProvider("", ""), new ObjectMapper(), "test-issuer", 900);
     authService =
         new AuthService(
-            users, refreshTokens, passwordEncoder, tokenService, 3600);
+            users, refreshTokens, passwordResetTokens, passwordEncoder, tokenService, 3600);
     user =
         new UserEntity(
             UUID.randomUUID(),
@@ -237,5 +239,27 @@ class AuthServiceTest {
     when(users.findAllByOrderByUsernameAsc()).thenReturn(List.of(user));
 
     assertEquals(List.of("doctor"), authService.getUsers().stream().map(UserProfileResponse::username).toList());
+  }
+
+  @Test
+  void deleteUserRejectsDeletingCurrentAccount() {
+    when(users.findById(user.getId())).thenReturn(Optional.of(user));
+
+    assertThrows(ConflictException.class, () -> authService.deleteUser(user.getId(), "DOCTOR"));
+
+    verify(refreshTokens, never()).deleteByUser(any());
+    verify(passwordResetTokens, never()).deleteByUser(any());
+    verify(users, never()).delete(any(UserEntity.class));
+  }
+
+  @Test
+  void deleteUserRemovesTokensBeforeDeletingOtherAccount() {
+    when(users.findById(user.getId())).thenReturn(Optional.of(user));
+
+    authService.deleteUser(user.getId(), "administrator");
+
+    verify(refreshTokens).deleteByUser(user);
+    verify(passwordResetTokens).deleteByUser(user);
+    verify(users).delete(user);
   }
 }

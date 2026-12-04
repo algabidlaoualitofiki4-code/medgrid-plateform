@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { createUser, fetchUsers } from '../controllers/userController';
+import { useAuth } from '../controllers/AuthContext';
+import { createUser, deleteUser, fetchUsers } from '../controllers/userController';
 import { ROLES } from '../models/auth';
 import { Icon } from './Icon';
 import { ProblemAlert } from './ProblemAlert';
@@ -27,6 +28,8 @@ export function SystemPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [problem, setProblem] = useState(null);
   const [success, setSuccess] = useState('');
+  const [deletingId, setDeletingId] = useState(null);
+  const { user: currentUser } = useAuth();
   const activeUsers = users.filter((user) => user.active).length;
   const assignedRoles = new Set(users.flatMap((user) => user.roles || [])).size;
 
@@ -76,6 +79,34 @@ export function SystemPage() {
       });
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const removeUser = async (userToDelete) => {
+    if (userToDelete.id === currentUser?.id || deletingId) {
+      return;
+    }
+    const confirmed = window.confirm(
+      `Supprimer définitivement le compte de ${userToDelete.fullName} (${userToDelete.username}) ? Cette action est irréversible.`,
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    setProblem(null);
+    setSuccess('');
+    setDeletingId(userToDelete.id);
+    try {
+      await deleteUser(userToDelete.id);
+      setUsers((current) => current.filter((entry) => entry.id !== userToDelete.id));
+      setSuccess(`Le compte de ${userToDelete.fullName} a été supprimé.`);
+    } catch (error) {
+      setProblem(error.problem || {
+        title: 'Suppression impossible',
+        detail: 'Le compte n’a pas pu être supprimé. Réessayez.',
+      });
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -196,10 +227,22 @@ export function SystemPage() {
                       ))}
                     </div>
                   </div>
-                  <span className={user.active ? 'account-status is-active' : 'account-status is-inactive'}>
-                    <span aria-hidden="true" />
-                    {user.active ? 'Actif' : 'Désactivé'}
-                  </span>
+                  <div className="user-row-actions">
+                    <span className={user.active ? 'account-status is-active' : 'account-status is-inactive'}>
+                      <span aria-hidden="true" />
+                      {user.active ? 'Actif' : 'Désactivé'}
+                    </span>
+                    <button
+                      className="icon-button delete-user-button"
+                      type="button"
+                      aria-label={`Supprimer le compte de ${user.fullName}`}
+                      title={user.id === currentUser?.id ? 'Vous ne pouvez pas supprimer votre propre compte' : 'Supprimer ce compte'}
+                      disabled={user.id === currentUser?.id || deletingId !== null}
+                      onClick={() => void removeUser(user)}
+                    >
+                      <Icon name="trash" size={16} />
+                    </button>
+                  </div>
                 </article>
               ))}
             </div>

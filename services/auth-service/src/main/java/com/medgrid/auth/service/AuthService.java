@@ -2,15 +2,15 @@ package com.medgrid.auth.service;
 
 import com.medgrid.auth.model.CreateUserRequest;
 import com.medgrid.auth.model.LoginRequest;
-import com.medgrid.auth.model.RefreshTokenRequest;
-import com.medgrid.auth.model.TokenResponse;
-import com.medgrid.auth.model.UserProfileResponse;
 import com.medgrid.auth.model.RefreshTokenEntity;
-import com.medgrid.auth.repository.RefreshTokenRepository;
+import com.medgrid.auth.model.RefreshTokenRequest;
 import com.medgrid.auth.model.Role;
+import com.medgrid.auth.model.TokenResponse;
 import com.medgrid.auth.model.UserEntity;
+import com.medgrid.auth.model.UserProfileResponse;
+import com.medgrid.auth.repository.PasswordResetTokenRepository;
+import com.medgrid.auth.repository.RefreshTokenRepository;
 import com.medgrid.auth.repository.UserRepository;
-import com.medgrid.auth.service.JwtTokenService;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Optional;
@@ -32,6 +32,7 @@ public class AuthService {
 
   private final UserRepository userRepository;
   private final RefreshTokenRepository refreshTokenRepository;
+  private final PasswordResetTokenRepository passwordResetTokenRepository;
   private final PasswordEncoder passwordEncoder;
   private final JwtTokenService tokenService;
   private final long refreshTtlSeconds;
@@ -39,11 +40,13 @@ public class AuthService {
   public AuthService(
       UserRepository userRepository,
       RefreshTokenRepository refreshTokenRepository,
+      PasswordResetTokenRepository passwordResetTokenRepository,
       PasswordEncoder passwordEncoder,
       JwtTokenService tokenService,
       @Value("${medgrid.security.jwt.refresh-token-ttl-seconds:28800}") long refreshTtlSeconds) {
     this.userRepository = userRepository;
     this.refreshTokenRepository = refreshTokenRepository;
+    this.passwordResetTokenRepository = passwordResetTokenRepository;
     this.passwordEncoder = passwordEncoder;
     this.tokenService = tokenService;
     this.refreshTtlSeconds = refreshTtlSeconds;
@@ -145,6 +148,20 @@ public class AuthService {
             Instant.now(),
             request.resolvedRoles());
     return toProfile(userRepository.save(user));
+  }
+
+  @Transactional
+  public void deleteUser(UUID userId, String currentUsername) {
+    UserEntity user =
+        userRepository
+            .findById(userId)
+            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+    if (user.getUsername().equalsIgnoreCase(currentUsername)) {
+      throw new ConflictException("You cannot delete your own account");
+    }
+    refreshTokenRepository.deleteByUser(user);
+    passwordResetTokenRepository.deleteByUser(user);
+    userRepository.delete(user);
   }
 
   private TokenResponse issueTokenPair(UserEntity user) {

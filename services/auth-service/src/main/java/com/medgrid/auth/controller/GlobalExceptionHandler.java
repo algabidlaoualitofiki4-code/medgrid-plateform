@@ -2,6 +2,7 @@ package com.medgrid.auth.controller;
 
 import com.medgrid.auth.service.ConflictException;
 import com.medgrid.auth.service.InvalidTokenException;
+import com.medgrid.auth.service.PasswordResetTokenException;
 import com.medgrid.auth.service.ResourceNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
@@ -28,6 +29,12 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(InvalidTokenException.class)
   public ProblemDetail invalidToken(InvalidTokenException exception, HttpServletRequest request) {
     return problem(HttpStatus.UNAUTHORIZED, exception.getMessage(), request);
+  }
+
+  @ExceptionHandler(PasswordResetTokenException.class)
+  public ProblemDetail invalidPasswordResetToken(
+      PasswordResetTokenException exception, HttpServletRequest request) {
+    return problem(HttpStatus.BAD_REQUEST, exception.getMessage(), request);
   }
 
   @ExceptionHandler(AccessDeniedException.class)

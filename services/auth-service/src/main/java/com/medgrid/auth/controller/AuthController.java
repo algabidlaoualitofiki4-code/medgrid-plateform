@@ -1,8 +1,11 @@
 package com.medgrid.auth.controller;
 
 import com.medgrid.auth.service.AuthService;
+import com.medgrid.auth.service.PasswordResetService;
 import com.medgrid.auth.model.CreateUserRequest;
 import com.medgrid.auth.model.LoginRequest;
+import com.medgrid.auth.model.PasswordResetConfirmation;
+import com.medgrid.auth.model.PasswordResetRequest;
 import com.medgrid.auth.model.RefreshTokenRequest;
 import com.medgrid.auth.model.TokenResponse;
 import com.medgrid.auth.model.UserProfileResponse;
@@ -12,6 +15,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,9 +27,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/auth")
 public class AuthController {
   private final AuthService authService;
+  private final PasswordResetService passwordResetService;
 
-  public AuthController(AuthService authService) {
+  public AuthController(AuthService authService, PasswordResetService passwordResetService) {
     this.authService = authService;
+    this.passwordResetService = passwordResetService;
   }
 
   @PostMapping("/login")
@@ -43,6 +50,18 @@ public class AuthController {
     authService.logout(request);
   }
 
+  @PostMapping("/password-reset/request")
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  public void requestPasswordReset(@Valid @RequestBody PasswordResetRequest request) {
+    passwordResetService.requestReset(request);
+  }
+
+  @PostMapping("/password-reset/confirm")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void confirmPasswordReset(@Valid @RequestBody PasswordResetConfirmation request) {
+    passwordResetService.resetPassword(request);
+  }
+
   @GetMapping("/me")
   public UserProfileResponse me(@AuthenticationPrincipal String username) {
     return authService.getCurrentUser(username);
@@ -59,5 +78,13 @@ public class AuthController {
   @PreAuthorize("hasRole('ADMIN')")
   public UserProfileResponse createUser(@Valid @RequestBody CreateUserRequest request) {
     return authService.createUser(request);
+  }
+
+  @DeleteMapping("/users/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  @PreAuthorize("hasRole('ADMIN')")
+  public void deleteUser(
+      @PathVariable java.util.UUID id, @AuthenticationPrincipal String username) {
+    authService.deleteUser(id, username);
   }
 }

@@ -177,7 +177,9 @@ public class JwtGatewayAuthenticationFilter implements GlobalFilter, Ordered {
     }
     if (path.equals("/api/v1/auth/login")
         || path.equals("/api/v1/auth/refresh")
-        || path.equals("/api/v1/auth/logout")) {
+        || path.equals("/api/v1/auth/logout")
+        || path.equals("/api/v1/auth/password-reset/request")
+        || path.equals("/api/v1/auth/password-reset/confirm")) {
       return method.equals("POST");
     }
     return path.equals("/.well-known/jwks.json") && method.equals("GET");
@@ -188,6 +190,9 @@ public class JwtGatewayAuthenticationFilter implements GlobalFilter, Ordered {
     String method = exchange.getRequest().getMethod().name();
     if (path.equals("/api/v1/auth/users")
         && (method.equals("GET") || method.equals("POST"))) {
+      return roles.contains("ADMIN");
+    }
+    if (path.startsWith("/api/v1/auth/users/") && method.equals("DELETE")) {
       return roles.contains("ADMIN");
     }
     if (path.equals("/api/v1/factures") || path.startsWith("/api/v1/factures/")) {
