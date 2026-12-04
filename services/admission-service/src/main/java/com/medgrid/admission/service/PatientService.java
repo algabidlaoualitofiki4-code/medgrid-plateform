@@ -2,6 +2,7 @@ package com.medgrid.admission.service;
 
 import com.medgrid.admission.domain.Patient;
 import com.medgrid.admission.dto.PatientDTO;
+import com.medgrid.admission.exception.DuplicatePatientException;
 import com.medgrid.admission.exception.PatientNotFoundException;
 import com.medgrid.admission.repository.PatientRepository;
 import java.time.LocalDate;
@@ -54,8 +55,7 @@ public class PatientService {
   @Transactional
   public PatientDTO createPatient(PatientDTO patientDTO) {
     if (patientRepository.existsByMedicalRecordNumber(patientDTO.medicalRecordNumber())) {
-      throw new IllegalArgumentException(
-          "Patient with MRN " + patientDTO.medicalRecordNumber() + " already exists");
+      throw new DuplicatePatientException(patientDTO.medicalRecordNumber());
     }
 
     Patient patient = patientMapper.toEntity(patientDTO);
