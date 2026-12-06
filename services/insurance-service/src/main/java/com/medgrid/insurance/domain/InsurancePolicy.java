@@ -66,6 +66,10 @@ public class InsurancePolicy {
         return annualCeiling.subtract(consumedAmount);
     }
 
+    public void consume(BigDecimal amount) {
+        this.consumedAmount = this.consumedAmount.add(amount);
+    }
+
     public boolean isValidOn(LocalDate date) {
         return active && !date.isBefore(validFrom) && !date.isAfter(validTo);
     }
