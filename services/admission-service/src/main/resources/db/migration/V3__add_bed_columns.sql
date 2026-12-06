@@ -1,0 +1,1 @@
+ALTER TABLE admissions ADD COLUMN bed_reserved_at TIMESTAMP;

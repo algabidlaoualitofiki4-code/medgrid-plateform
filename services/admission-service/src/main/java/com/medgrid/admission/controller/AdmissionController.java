@@ -2,6 +2,7 @@ package com.medgrid.admission.controller;
 
 import com.medgrid.admission.dto.AdmissionCreateRequest;
 import com.medgrid.admission.dto.AdmissionDTO;
+import com.medgrid.admission.dto.ReserveBedRequest;
 import com.medgrid.admission.service.AdmissionService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -20,22 +21,34 @@ public class AdmissionController {
     this.admissionService = admissionService;
   }
 
-  @GetMapping("/{id}")
-  public ResponseEntity<AdmissionDTO> getAdmissionById(@PathVariable UUID id) {
-    AdmissionDTO admission = admissionService.getAdmissionById(id);
-    return ResponseEntity.ok(admission);
-  }
-
-  @GetMapping("/patient/{patientId}")
-  public ResponseEntity<List<AdmissionDTO>> getAdmissionsByPatient(@PathVariable UUID patientId) {
-    List<AdmissionDTO> admissions = admissionService.getAdmissionsByPatient(patientId);
-    return ResponseEntity.ok(admissions);
-  }
-
   @PostMapping
-  public ResponseEntity<AdmissionDTO> createAdmission(
-      @Valid @RequestBody AdmissionCreateRequest request) {
-    AdmissionDTO created = admissionService.createAdmission(request);
+  public ResponseEntity<AdmissionDTO> startAdmission(
+      @Valid @RequestBody AdmissionCreateRequest req) {
+    AdmissionDTO created = admissionService.startAdmission(req);
     return ResponseEntity.status(HttpStatus.CREATED).body(created);
+  }
+
+  @GetMapping("/{id}")
+  public ResponseEntity<AdmissionDTO> getAdmission(@PathVariable UUID id) {
+    return ResponseEntity.ok(admissionService.getAdmissionById(id));
+  }
+
+  @GetMapping
+  public ResponseEntity<List<AdmissionDTO>> getByPatient(@RequestParam UUID patientId) {
+    return ResponseEntity.ok(admissionService.getAdmissionsByPatient(patientId));
+  }
+
+  /**
+   * Saga step 2: reserve a bed via telemetry-service gRPC.
+   *
+   * <p>HTTP status: - reserved -> 200, status LIT_RESERVE - refused -> 200, status REJETE (no bed
+   * available) - degraded -> 202, status EN_ATTENTE_LIT (telemetry unreachable -> fallback)
+   */
+  @PostMapping("/{id}/reserve-bed")
+  public ResponseEntity<AdmissionDTO> reserveBed(
+      @PathVariable UUID id, @Valid @RequestBody ReserveBedRequest req) {
+    AdmissionService.ReserveBedResult r = admissionService.reserveBed(id, req);
+    HttpStatus status = r.degraded() ? HttpStatus.ACCEPTED : HttpStatus.OK;
+    return ResponseEntity.status(status).body(r.dto());
   }
 }
