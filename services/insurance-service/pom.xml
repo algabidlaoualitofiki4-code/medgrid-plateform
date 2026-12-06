@@ -26,7 +26,40 @@
             </dependencies>
 
     <build>
+
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>${project.basedir}/../../contracts/soap</directory>
+                <targetPath>xsd</targetPath>
+                <includes>
+                    <include>insurance-v1.xsd</include>
+                </includes>
+            </resource>
+        </resources>
+
         <plugins>
+
+            <plugin>
+                <groupId>org.jvnet.jaxb</groupId>
+                <artifactId>jaxb-maven-plugin</artifactId>
+                <version>4.0.8</version>
+                <executions>
+                    <execution>
+                        <goals><goal>generate</goal></goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <schemaDirectory>${project.basedir}/../../contracts/soap</schemaDirectory>
+                    <schemaIncludes>
+                        <include>insurance-v1.xsd</include>
+                    </schemaIncludes>
+                    <generatePackage>com.medgrid.insurance.ws</generatePackage>
+                </configuration>
+            </plugin>
+
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
