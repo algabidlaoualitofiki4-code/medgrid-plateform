@@ -23,11 +23,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class InvoiceService {
 
     public record CreateResult(FactureResponse invoice, boolean created) {}
+    public record PdfFile(String filename, byte[] content) {}
 
     private final InvoiceRepository invoices;
+    private final InvoicePdfService pdfService;
 
-    public InvoiceService(InvoiceRepository invoices) {
+    public InvoiceService(InvoiceRepository invoices, InvoicePdfService pdfService) {
         this.invoices = invoices;
+        this.pdfService = pdfService;
     }
 
     @Transactional
@@ -53,6 +56,12 @@ public class InvoiceService {
     @Transactional(readOnly = true)
     public FactureResponse get(UUID id) {
         return FactureResponse.from(find(id));
+    }
+
+    @Transactional(readOnly = true)
+    public PdfFile pdf(UUID id) {
+        Invoice invoice = find(id);
+        return new PdfFile(invoice.getInvoiceNumber() + ".pdf", pdfService.render(invoice));
     }
 
     @Transactional(readOnly = true)
