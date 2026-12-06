@@ -26,10 +26,14 @@ public class Admission {
   private String notes;
 
   @Column(length = 100)
-  private String ward; // Service/Department
+  private String ward;
 
   @Column(length = 50)
   private String bedNumber;
+
+  // ---- Saga step 2: bed reservation ----
+  @Column(name = "bed_reserved_at")
+  private Instant bedReservedAt;
 
   @CreationTimestamp
   @Column(nullable = false, updatable = false)
@@ -39,7 +43,6 @@ public class Admission {
   @Column(nullable = false)
   private Instant updatedAt;
 
-  // Constructors
   public Admission() {}
 
   public Admission(Patient patient, String ward, String notes) {
@@ -48,7 +51,6 @@ public class Admission {
     this.notes = notes;
   }
 
-  // Getters and Setters
   public UUID getId() {
     return id;
   }
@@ -95,6 +97,14 @@ public class Admission {
 
   public void setBedNumber(String bedNumber) {
     this.bedNumber = bedNumber;
+  }
+
+  public Instant getBedReservedAt() {
+    return bedReservedAt;
+  }
+
+  public void setBedReservedAt(Instant bedReservedAt) {
+    this.bedReservedAt = bedReservedAt;
   }
 
   public Instant getCreatedAt() {

@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package com.medgrid.admission.grpc;
+
+option java_package = "com.medgrid.admission.grpc";
+option java_multiple_files = true;
+
+service BedReservationService {
+  rpc ReserveBed (ReserveBedRequest) returns (ReserveBedResponse);
+}
+
+message ReserveBedRequest {
+  string admission_id = 1;
+  string ward = 2;
+}
+
+message ReserveBedResponse {
+  string admission_id = 1;
+  string bed_number = 2;
+  bool reserved = 3;
+  bool degraded = 4;
+  string message = 5;
+}
