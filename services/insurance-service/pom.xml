@@ -26,6 +26,20 @@
             </dependencies>
 
     <build>
+
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>${project.basedir}/../../contracts/soap</directory>
+                <targetPath>xsd</targetPath>
+                <includes>
+                    <include>insurance-v1.xsd</include>
+                </includes>
+            </resource>
+        </resources>
+
         <plugins>
 
             <plugin>
