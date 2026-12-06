@@ -1,0 +1,94 @@
+package com.medgrid.billing.service;
+
+import com.medgrid.billing.domain.Invoice;
+import com.medgrid.billing.domain.InvoiceLine;
+import com.medgrid.billing.domain.InvoiceStatus;
+import com.medgrid.billing.dto.FactureDtos.CreateRequest;
+import com.medgrid.billing.dto.FactureDtos.FactureResponse;
+import com.medgrid.billing.dto.FactureDtos.PagedResponse;
+import com.medgrid.billing.exception.InvoiceAlreadyExistsException;
+import com.medgrid.billing.exception.InvoiceNotFoundException;
+import com.medgrid.billing.repository.InvoiceRepository;
+import java.math.BigDecimal;
+import java.time.Year;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class InvoiceService {
+
+    public record CreateResult(FactureResponse invoice, boolean created) {}
+
+    private final InvoiceRepository invoices;
+
+    public InvoiceService(InvoiceRepository invoices) {
+        this.invoices = invoices;
+    }
+
+    @Transactional
+    public CreateResult create(String idempotencyKey, CreateRequest request) {
+        Optional<Invoice> replay = invoices.findByIdempotencyKey(idempotencyKey);
+        if (replay.isPresent()) {
+            return new CreateResult(FactureResponse.from(replay.get()), false);
+        }
+        if (invoices.findByAdmissionId(request.admissionId()).isPresent()) {
+            throw new InvoiceAlreadyExistsException(request.admissionId());
+        }
+        List<InvoiceLine> lines =
+                request.lignes().stream()
+                        .map(l -> new InvoiceLine(l.codeActe(), l.libelle(), l.quantite(), l.prixUnitaire()))
+                        .toList();
+        Invoice invoice =
+                new Invoice(
+                        newNumber(), request.admissionId(), request.patientId(), request.numeroAssure(), lines);
+        invoice.setIdempotencyKey(idempotencyKey);
+        return new CreateResult(FactureResponse.from(invoices.save(invoice)), true);
+    }
+
+    @Transactional(readOnly = true)
+    public FactureResponse get(UUID id) {
+        return FactureResponse.from(find(id));
+    }
+
+    @Transactional(readOnly = true)
+    public PagedResponse<FactureResponse> list(InvoiceStatus status, Pageable pageable) {
+        Page<Invoice> page =
+                status == null ? invoices.findAll(pageable) : invoices.findByStatus(status, pageable);
+        return new PagedResponse<>(
+                page.getContent().stream().map(FactureResponse::from).toList(),
+                page.getNumber(),
+                page.getSize(),
+                page.getTotalElements(),
+                page.getTotalPages());
+    }
+
+    @Transactional
+    public FactureResponse issue(UUID id) {
+        Invoice invoice = find(id);
+        invoice.issue();
+        return FactureResponse.from(invoice);
+    }
+
+    @Transactional
+    public FactureResponse pay(UUID id, BigDecimal amount) {
+        Invoice invoice = find(id);
+        invoice.pay(amount);
+        return FactureResponse.from(invoice);
+    }
+
+    private Invoice find(UUID id) {
+        return invoices.findById(id).orElseThrow(() -> new InvoiceNotFoundException(id));
+    }
+
+    private static String newNumber() {
+        return "FAC-"
+                + Year.now().getValue()
+                + "-"
+                + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+    }
+}

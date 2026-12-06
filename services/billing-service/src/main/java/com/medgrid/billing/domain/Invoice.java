@@ -1,5 +1,6 @@
 package com.medgrid.billing.domain;
 
+import jakarta.persistence.Version;
 import com.medgrid.billing.exception.InvalidInvoiceOperationException;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -27,6 +28,12 @@ public class Invoice {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+
+    @Version
+    private Long version;
+
+    @Column(unique = true, length = 80)
+    private String idempotencyKey;
 
     @Column(nullable = false, unique = true, length = 40)
     private String invoiceNumber;
@@ -149,6 +156,9 @@ public class Invoice {
     }
 
     public UUID getId() { return id; }
+    public void setIdempotencyKey(String idempotencyKey) {
+        this.idempotencyKey = idempotencyKey;
+    }
     public String getInvoiceNumber() { return invoiceNumber; }
     public UUID getAdmissionId() { return admissionId; }
     public UUID getPatientId() { return patientId; }
