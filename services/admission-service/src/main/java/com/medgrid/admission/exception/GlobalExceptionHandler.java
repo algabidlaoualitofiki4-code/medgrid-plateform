@@ -30,4 +30,14 @@ public class GlobalExceptionHandler {
     body.put("message", ex.getMessage());
     return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
   }
+
+  @ExceptionHandler(DuplicatePatientException.class)
+  public ResponseEntity<Map<String, Object>> handleDuplicatePatient(DuplicatePatientException ex) {
+    Map<String, Object> body = new HashMap<>();
+    body.put("timestamp", Instant.now());
+    body.put("status", 409);
+    body.put("error", "Conflict");
+    body.put("message", ex.getMessage());
+    return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
+  }
 }

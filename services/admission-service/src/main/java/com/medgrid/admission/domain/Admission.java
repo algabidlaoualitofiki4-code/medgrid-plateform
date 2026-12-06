@@ -1,0 +1,115 @@
+package com.medgrid.admission.domain;
+
+import jakarta.persistence.*;
+import java.time.Instant;
+import java.util.UUID;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
+@Entity
+@Table(name = "admissions")
+public class Admission {
+
+  @Id
+  @GeneratedValue(strategy = GenerationType.UUID)
+  private UUID id;
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "patient_id", nullable = false)
+  private Patient patient;
+
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false, length = 30)
+  private AdmissionStatus status = AdmissionStatus.EN_ATTENTE;
+
+  @Column(length = 500)
+  private String notes;
+
+  @Column(length = 100)
+  private String ward; // Service/Department
+
+  @Column(length = 50)
+  private String bedNumber;
+
+  @CreationTimestamp
+  @Column(nullable = false, updatable = false)
+  private Instant createdAt;
+
+  @UpdateTimestamp
+  @Column(nullable = false)
+  private Instant updatedAt;
+
+  // Constructors
+  public Admission() {}
+
+  public Admission(Patient patient, String ward, String notes) {
+    this.patient = patient;
+    this.ward = ward;
+    this.notes = notes;
+  }
+
+  // Getters and Setters
+  public UUID getId() {
+    return id;
+  }
+
+  public void setId(UUID id) {
+    this.id = id;
+  }
+
+  public Patient getPatient() {
+    return patient;
+  }
+
+  public void setPatient(Patient patient) {
+    this.patient = patient;
+  }
+
+  public AdmissionStatus getStatus() {
+    return status;
+  }
+
+  public void setStatus(AdmissionStatus status) {
+    this.status = status;
+  }
+
+  public String getNotes() {
+    return notes;
+  }
+
+  public void setNotes(String notes) {
+    this.notes = notes;
+  }
+
+  public String getWard() {
+    return ward;
+  }
+
+  public void setWard(String ward) {
+    this.ward = ward;
+  }
+
+  public String getBedNumber() {
+    return bedNumber;
+  }
+
+  public void setBedNumber(String bedNumber) {
+    this.bedNumber = bedNumber;
+  }
+
+  public Instant getCreatedAt() {
+    return createdAt;
+  }
+
+  public void setCreatedAt(Instant createdAt) {
+    this.createdAt = createdAt;
+  }
+
+  public Instant getUpdatedAt() {
+    return updatedAt;
+  }
+
+  public void setUpdatedAt(Instant updatedAt) {
+    this.updatedAt = updatedAt;
+  }
+}
