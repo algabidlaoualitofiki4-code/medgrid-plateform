@@ -1,5 +1,7 @@
 package com.medgrid.billing.repository;
 
+import java.util.List;
+import org.springframework.data.jpa.repository.Query;
 import com.medgrid.billing.domain.Invoice;
 import com.medgrid.billing.domain.InvoiceStatus;
 import java.util.Optional;
@@ -15,4 +17,12 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
     Optional<Invoice> findByAdmissionId(UUID admissionId);
 
     Page<Invoice> findByStatus(InvoiceStatus status, Pageable pageable);
+    @Query(
+            """
+            select i.status, count(i), sum(i.totalAmount), sum(i.insuranceShare),
+                   sum(i.patientShare), sum(i.paidAmount)
+            from Invoice i
+            group by i.status
+            """)
+    List<Object[]> summarizeByStatus();
 }

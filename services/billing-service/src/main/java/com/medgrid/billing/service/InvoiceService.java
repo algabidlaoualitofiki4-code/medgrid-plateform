@@ -1,5 +1,8 @@
 package com.medgrid.billing.service;
 
+import com.medgrid.billing.dto.FactureDtos.StatusSummary;
+import com.medgrid.billing.dto.FactureDtos.Synthese;
+import java.util.Comparator;
 import com.medgrid.billing.domain.Invoice;
 import com.medgrid.billing.domain.InvoiceLine;
 import com.medgrid.billing.domain.InvoiceStatus;
@@ -88,6 +91,40 @@ public class InvoiceService {
         Invoice invoice = find(id);
         invoice.pay(amount);
         return FactureResponse.from(invoice);
+    }
+    @Transactional(readOnly = true)
+    public Synthese synthese() {
+        List<StatusSummary> rows =
+                invoices.summarizeByStatus().stream()
+                        .map(
+                                r ->
+                                        new StatusSummary(
+                                                (InvoiceStatus) r[0],
+                                                (Long) r[1],
+                                                (BigDecimal) r[2],
+                                                (BigDecimal) r[3],
+                                                (BigDecimal) r[4],
+                                                (BigDecimal) r[5]))
+                        .sorted(Comparator.comparing(StatusSummary::statut))
+                        .toList();
+
+        BigDecimal total = BigDecimal.ZERO.setScale(2);
+        BigDecimal mutuelle = total;
+        BigDecimal paye = total;
+        BigDecimal enAttente = total;
+        for (StatusSummary s : rows) {
+            boolean open =
+                    s.statut() == InvoiceStatus.EMISE || s.statut() == InvoiceStatus.PAYEE_PARTIELLEMENT;
+            if (open || s.statut() == InvoiceStatus.PAYEE) {
+                total = total.add(s.total());
+                mutuelle = mutuelle.add(s.partMutuelle());
+                paye = paye.add(s.paye());
+            }
+            if (open) {
+                enAttente = enAttente.add(s.resteACharge().subtract(s.paye()));
+            }
+        }
+        return new Synthese(rows, total, mutuelle, paye, enAttente);
     }
 
     private Invoice find(UUID id) {

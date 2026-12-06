@@ -1,5 +1,5 @@
 package com.medgrid.billing.controller;
-
+import com.medgrid.billing.dto.FactureDtos.Synthese;
 import com.medgrid.billing.domain.InvoiceStatus;
 import com.medgrid.billing.dto.FactureDtos.CreateRequest;
 import com.medgrid.billing.dto.FactureDtos.FactureResponse;
@@ -67,6 +67,11 @@ public class FactureController {
                         ContentDisposition.attachment().filename(file.filename()).build().toString())
                 .contentType(MediaType.APPLICATION_PDF)
                 .body(file.content());
+    }
+
+    @GetMapping("/synthese")
+    public Synthese synthese() {
+        return service.synthese();
     }
 
     @PostMapping("/{id}/emission")

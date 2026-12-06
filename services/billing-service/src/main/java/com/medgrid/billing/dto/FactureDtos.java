@@ -76,4 +76,18 @@ public final class FactureDtos {
 
     public record PagedResponse<T>(
             List<T> contenu, int page, int taille, long totalElements, int totalPages) {}
+    public record StatusSummary(
+            InvoiceStatus statut,
+            long nombre,
+            BigDecimal total,
+            BigDecimal partMutuelle,
+            BigDecimal resteACharge,
+            BigDecimal paye) {}
+
+    public record Synthese(
+            List<StatusSummary> parStatut,
+            BigDecimal totalFacture,
+            BigDecimal totalMutuelle,
+            BigDecimal totalPaye,
+            BigDecimal totalEnAttente) {}
 }
