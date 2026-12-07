@@ -16,11 +16,120 @@ spring:
     properties:
       hibernate:
         format_sql: true
-        dialect: org.hibernate.dialect.PostgreSQLDialect
   flyway:
     enabled: true
     locations: classpath:db/migration
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+    listener:
+      simple:
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1000ms
 
 logging:
   level:
     com.medgrid.admission: DEBUG
+
+grpc:
+  client:
+    telemetry-service:
+      address: static://localhost:9090
+      negotiation-type: plaintext
+
+resilience4j:
+  circuitbreaker:
+    circuit-breaker-aspect-order: 1
+    configs:
+      default:
+        register-health-indicator: true
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 20s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+        ignore-exceptions:
+          - io.github.resilience4j.bulkhead.BulkheadFullException
+    instances:
+      telemetry:
+        base-config: default
+      insurance:
+        base-config: default
+
+  retry:
+    retry-aspect-order: 2
+    configs:
+      default:
+        max-attempts: 3
+        wait-duration: 500ms
+        ignore-exceptions:
+          - io.github.resilience4j.bulkhead.BulkheadFullException
+    instances:
+      telemetry:
+        base-config: default
+        retry-exceptions:
+          - io.grpc.StatusRuntimeException
+      insurance:
+        base-config: default
+        retry-exceptions:
+          - org.springframework.ws.client.WebServiceIOException
+          - java.io.IOException
+
+  bulkhead:
+    bulkhead-aspect-order: 3
+    configs:
+      default:
+        register-health-indicator: true
+        max-concurrent-calls: 10
+        max-wait-duration: 100ms
+    instances:
+      telemetry:
+        base-config: default
+        max-concurrent-calls: 15
+      insurance:
+        base-config: default
+        max-concurrent-calls: 10
+
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 5s
+    instances:
+      telemetry:
+        base-config: default
+      insurance:
+        base-config: default
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,circuitbreakers,circuitbreakerevents,bulkheads,bulkheadevents,retries,retryevents,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  health:
+    circuitbreakers:
+      enabled: true
+    bulkheads:
+      enabled: true
+
+medgrid:
+  outbox:
+    exchange: admission.events
+    poll-interval-ms: 3000
+  resilience:
+    telemetry-deadline-ms: 3000
+    insurance-connect-timeout-ms: 3000
+    insurance-read-timeout-ms: 4000
+
+insurance:
+  service:
+    url: http://localhost:8084/ws
+    default-uri: http://localhost:8084/ws/insurance

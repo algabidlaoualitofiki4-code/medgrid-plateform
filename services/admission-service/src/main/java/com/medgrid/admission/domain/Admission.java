@@ -10,106 +10,184 @@ import org.hibernate.annotations.UpdateTimestamp;
 @Table(name = "admissions")
 public class Admission {
 
-  @Id
-  @GeneratedValue(strategy = GenerationType.UUID)
-  private UUID id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
 
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "patient_id", nullable = false)
-  private Patient patient;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "patient_id", nullable = false)
+    private Patient patient;
 
-  @Enumerated(EnumType.STRING)
-  @Column(nullable = false, length = 30)
-  private AdmissionStatus status = AdmissionStatus.EN_ATTENTE;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private AdmissionStatus status = AdmissionStatus.EN_ATTENTE;
 
-  @Column(length = 500)
-  private String notes;
+    @Column(length = 500)
+    private String notes;
 
-  @Column(length = 100)
-  private String ward; // Service/Department
+    @Column(length = 100)
+    private String ward;
 
-  @Column(length = 50)
-  private String bedNumber;
+    @Column(length = 50)
+    private String bedNumber;
 
-  @CreationTimestamp
-  @Column(nullable = false, updatable = false)
-  private Instant createdAt;
+    // ---- Saga step 2: bed reservation (PR #4b) ----
+    @Column(name = "bed_reserved_at")
+    private Instant bedReservedAt;
 
-  @UpdateTimestamp
-  @Column(nullable = false)
-  private Instant updatedAt;
+    // ---- Saga step 3: insurance / mutual (PR #5) ----
+    @Column(length = 50)
+    private String mutualNumber;
 
-  // Constructors
-  public Admission() {}
+    @Column(length = 50)
+    private String mutualCode;
 
-  public Admission(Patient patient, String ward, String notes) {
-    this.patient = patient;
-    this.ward = ward;
-    this.notes = notes;
-  }
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
+    private MutualStatus mutualStatus;
 
-  // Getters and Setters
-  public UUID getId() {
-    return id;
-  }
+    @Column(unique = true, length = 100)
+    private String idempotencyKey;
 
-  public void setId(UUID id) {
-    this.id = id;
-  }
+    @Column(name = "insurance_checked_at")
+    private Instant insuranceCheckedAt;
 
-  public Patient getPatient() {
-    return patient;
-  }
+    @Column(length = 500)
+    private String insuranceMessage;
 
-  public void setPatient(Patient patient) {
-    this.patient = patient;
-  }
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private Instant createdAt;
 
-  public AdmissionStatus getStatus() {
-    return status;
-  }
+    @UpdateTimestamp
+    @Column(nullable = false)
+    private Instant updatedAt;
 
-  public void setStatus(AdmissionStatus status) {
-    this.status = status;
-  }
+    public Admission() {}
 
-  public String getNotes() {
-    return notes;
-  }
+    public Admission(Patient patient, String ward, String notes) {
+        this.patient = patient;
+        this.ward = ward;
+        this.notes = notes;
+    }
 
-  public void setNotes(String notes) {
-    this.notes = notes;
-  }
+    public UUID getId() {
+        return id;
+    }
 
-  public String getWard() {
-    return ward;
-  }
+    public void setId(UUID id) {
+        this.id = id;
+    }
 
-  public void setWard(String ward) {
-    this.ward = ward;
-  }
+    public Patient getPatient() {
+        return patient;
+    }
 
-  public String getBedNumber() {
-    return bedNumber;
-  }
+    public void setPatient(Patient patient) {
+        this.patient = patient;
+    }
 
-  public void setBedNumber(String bedNumber) {
-    this.bedNumber = bedNumber;
-  }
+    public AdmissionStatus getStatus() {
+        return status;
+    }
 
-  public Instant getCreatedAt() {
-    return createdAt;
-  }
+    public void setStatus(AdmissionStatus status) {
+        this.status = status;
+    }
 
-  public void setCreatedAt(Instant createdAt) {
-    this.createdAt = createdAt;
-  }
+    public String getNotes() {
+        return notes;
+    }
 
-  public Instant getUpdatedAt() {
-    return updatedAt;
-  }
+    public void setNotes(String notes) {
+        this.notes = notes;
+    }
 
-  public void setUpdatedAt(Instant updatedAt) {
-    this.updatedAt = updatedAt;
-  }
+    public String getWard() {
+        return ward;
+    }
+
+    public void setWard(String ward) {
+        this.ward = ward;
+    }
+
+    public String getBedNumber() {
+        return bedNumber;
+    }
+
+    public void setBedNumber(String bedNumber) {
+        this.bedNumber = bedNumber;
+    }
+
+    public Instant getBedReservedAt() {
+        return bedReservedAt;
+    }
+
+    public void setBedReservedAt(Instant bedReservedAt) {
+        this.bedReservedAt = bedReservedAt;
+    }
+
+    public String getMutualNumber() {
+        return mutualNumber;
+    }
+
+    public void setMutualNumber(String mutualNumber) {
+        this.mutualNumber = mutualNumber;
+    }
+
+    public String getMutualCode() {
+        return mutualCode;
+    }
+
+    public void setMutualCode(String mutualCode) {
+        this.mutualCode = mutualCode;
+    }
+
+    public MutualStatus getMutualStatus() {
+        return mutualStatus;
+    }
+
+    public void setMutualStatus(MutualStatus mutualStatus) {
+        this.mutualStatus = mutualStatus;
+    }
+
+    public String getIdempotencyKey() {
+        return idempotencyKey;
+    }
+
+    public void setIdempotencyKey(String idempotencyKey) {
+        this.idempotencyKey = idempotencyKey;
+    }
+
+    public Instant getInsuranceCheckedAt() {
+        return insuranceCheckedAt;
+    }
+
+    public void setInsuranceCheckedAt(Instant insuranceCheckedAt) {
+        this.insuranceCheckedAt = insuranceCheckedAt;
+    }
+
+    public String getInsuranceMessage() {
+        return insuranceMessage;
+    }
+
+    public void setInsuranceMessage(String insuranceMessage) {
+        this.insuranceMessage = insuranceMessage;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(Instant updatedAt) {
+        this.updatedAt = updatedAt;
+    }
 }
