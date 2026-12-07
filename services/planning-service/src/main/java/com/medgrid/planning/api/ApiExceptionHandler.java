@@ -18,6 +18,16 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return probleme(HttpStatus.NOT_FOUND, "Créneau introuvable", ex.getMessage());
     }
 
+    @ExceptionHandler(RendezVousIntrouvableException.class)
+    ProblemDetail rdvIntrouvable(RendezVousIntrouvableException ex) {
+        return probleme(HttpStatus.NOT_FOUND, "Rendez-vous introuvable", ex.getMessage());
+    }
+
+    @ExceptionHandler(StatutIncompatibleException.class)
+    ProblemDetail statutIncompatible(StatutIncompatibleException ex) {
+        return probleme(HttpStatus.CONFLICT, "Statut incompatible", ex.getMessage());
+    }
+
     @ExceptionHandler({CreneauDejaPrisException.class, ObjectOptimisticLockingFailureException.class})
     ProblemDetail conflit(Exception ex) {
         return probleme(HttpStatus.CONFLICT, "Créneau indisponible",

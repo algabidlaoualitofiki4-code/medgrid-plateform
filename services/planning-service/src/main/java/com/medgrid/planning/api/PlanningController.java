@@ -40,4 +40,20 @@ public class PlanningController {
         var rdv = service.prendre(req.creneauId(), req.patientId(), req.motif());
         return ResponseEntity.status(HttpStatus.CREATED).body(RendezVousResponse.from(rdv));
     }
+
+    @GetMapping("/rendez-vous/{id}")
+    public RendezVousResponse consulter(@PathVariable UUID id) {
+        return RendezVousResponse.from(service.consulter(id));
+    }
+
+    @PostMapping("/rendez-vous/{id}/annulation")
+    public RendezVousResponse annuler(@PathVariable UUID id) {
+        return RendezVousResponse.from(service.annuler(id));
+    }
+
+    @PutMapping("/rendez-vous/{id}/deplacement")
+    public RendezVousResponse deplacer(@PathVariable UUID id,
+                                       @Valid @RequestBody DeplacerRendezVousRequest req) {
+        return RendezVousResponse.from(service.deplacer(id, req.nouveauCreneauId()));
+    }
 }

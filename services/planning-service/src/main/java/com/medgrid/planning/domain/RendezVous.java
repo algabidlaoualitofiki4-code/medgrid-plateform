@@ -60,6 +60,15 @@ public class RendezVous {
         this.statut = StatutRendezVous.HONORE;
     }
 
+    public void deplacer(UUID nouveauCreneauId, UUID nouveauMedecinId) {
+        if (statut != StatutRendezVous.PLANIFIE) {
+            throw new IllegalStateException("Seul un rendez-vous planifié peut être déplacé");
+        }
+        this.creneauId = nouveauCreneauId;
+        this.medecinId = nouveauMedecinId;
+        this.rappelEnvoye = false; // le rappel 24 h (EF-15) devra être renvoyé pour la nouvelle date
+    }
+
     public UUID getId() { return id; }
     public UUID getCreneauId() { return creneauId; }
     public UUID getMedecinId() { return medecinId; }

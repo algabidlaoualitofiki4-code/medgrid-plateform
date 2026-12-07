@@ -30,8 +30,50 @@ public class RendezVousService {
             return rendezVous.saveAndFlush(
                     new RendezVous(creneauId, c.getMedecinId(), patientId, motif));
         } catch (DataIntegrityViolationException e) {
-            // deux requêtes simultanées : l'index unique en base tranche
             throw new CreneauDejaPrisException(creneauId);
         }
+    }
+
+    @Transactional(readOnly = true)
+    public RendezVous consulter(UUID id) {
+        return trouver(id);
+    }
+
+    @Transactional
+    public RendezVous annuler(UUID id) {
+        RendezVous r = trouver(id);
+        try {
+            r.annuler();
+        } catch (IllegalStateException e) {
+            throw new StatutIncompatibleException(e.getMessage());
+        }
+        return rendezVous.saveAndFlush(r);
+    }
+
+    @Transactional
+    public RendezVous deplacer(UUID id, UUID nouveauCreneauId) {
+        RendezVous r = trouver(id);
+        if (r.getCreneauId().equals(nouveauCreneauId)) {
+            return r; // rien à faire
+        }
+        Creneau cible = creneaux.findById(nouveauCreneauId)
+                .orElseThrow(() -> new CreneauIntrouvableException(nouveauCreneauId));
+        if (rendezVous.existsByCreneauIdAndStatutNot(nouveauCreneauId, StatutRendezVous.ANNULE)) {
+            throw new CreneauDejaPrisException(nouveauCreneauId);
+        }
+        try {
+            r.deplacer(cible.getId(), cible.getMedecinId());
+        } catch (IllegalStateException e) {
+            throw new StatutIncompatibleException(e.getMessage());
+        }
+        try {
+            return rendezVous.saveAndFlush(r);
+        } catch (DataIntegrityViolationException e) {
+            throw new CreneauDejaPrisException(nouveauCreneauId);
+        }
+    }
+
+    private RendezVous trouver(UUID id) {
+        return rendezVous.findById(id).orElseThrow(() -> new RendezVousIntrouvableException(id));
     }
 }
