@@ -38,6 +38,9 @@ public class Invoice {
     @Column(length = 40)
     private String claimNumber;
 
+    @Column(nullable = false, columnDefinition = "boolean not null default false")
+    private boolean autoFinalize;
+
     @Column(nullable = false, unique = true, length = 40)
     private String invoiceNumber;
 
@@ -176,4 +179,6 @@ public class Invoice {
     public Instant getIssuedAt() { return issuedAt; }
     public String getClaimNumber() { return claimNumber; }
     public void setClaimNumber(String claimNumber) { this.claimNumber = claimNumber; }
+    public boolean isAutoFinalize() { return autoFinalize; }
+    public void setAutoFinalize(boolean autoFinalize) { this.autoFinalize = autoFinalize; }
 }

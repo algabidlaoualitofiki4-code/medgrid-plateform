@@ -91,4 +91,10 @@ public final class FactureDtos {
             BigDecimal totalPaye,
             BigDecimal totalEnAttente) {}
     public record TariffResponse(String codeActe, String libelle, BigDecimal prixUnitaire) {}
+    public record CreateRequest(
+            @NotNull UUID admissionId,
+            @NotNull UUID patientId,
+            String numeroAssure,
+            String numeroDossier,
+            @NotEmpty @Valid List<LineRequest> lignes) {}
 }

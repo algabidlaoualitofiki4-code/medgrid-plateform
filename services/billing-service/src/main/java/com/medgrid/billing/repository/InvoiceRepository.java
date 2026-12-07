@@ -26,4 +26,5 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
             group by i.status
             """)
     List<Object[]> summarizeByStatus();
+    Page<Invoice> findByStatusAndAutoFinalizeTrue(InvoiceStatus status, Pageable pageable);
 }

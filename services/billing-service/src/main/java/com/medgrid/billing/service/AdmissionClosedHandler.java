@@ -54,6 +54,7 @@ public class AdmissionClosedHandler {
                         event.insuredNumber(),
                         lines);
         invoice.setClaimNumber(event.claimNumber());
+        invoice.setAutoFinalize(true);
         invoices.save(invoice);
         // same transaction: a failure rolls back both, a duplicate hits the primary key
         processed.saveAndFlush(new ProcessedEvent(event.eventId(), EVENT_TYPE));

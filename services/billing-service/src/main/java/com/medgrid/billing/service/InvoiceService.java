@@ -53,6 +53,7 @@ public class InvoiceService {
                 new Invoice(
                         newNumber(), request.admissionId(), request.patientId(), request.numeroAssure(), lines);
         invoice.setIdempotencyKey(idempotencyKey);
+        invoice.setClaimNumber(request.numeroDossier());
         return new CreateResult(FactureResponse.from(invoices.save(invoice)), true);
     }
 
