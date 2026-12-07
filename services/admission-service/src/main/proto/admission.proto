@@ -5,8 +5,16 @@ package com.medgrid.admission.grpc;
 option java_package = "com.medgrid.admission.grpc";
 option java_multiple_files = true;
 
+// gRPC contract between admission-service (Member 2) and telemetry-service (Member 3).
+// Member 3 MUST implement BedReservationService on their side with the same proto.
+
 service BedReservationService {
+  // Atomically reserve a bed in the requested ward for the given admission.
   rpc ReserveBed (ReserveBedRequest) returns (ReserveBedResponse);
+
+  // PR #6: compensation — release a previously reserved bed when the saga
+  // fails terminally (e.g. insurance refused -> status REJETE).
+  rpc ReleaseBed (ReleaseBedRequest) returns (ReleaseBedResponse);
 }
 
 message ReserveBedRequest {
@@ -18,6 +26,20 @@ message ReserveBedResponse {
   string admission_id = 1;
   string bed_number = 2;
   bool reserved = 3;
+  bool degraded = 4;
+  string message = 5;
+}
+
+message ReleaseBedRequest {
+  string admission_id = 1;
+  string bed_number = 2;
+  string reason = 3;   // e.g. "ADMISSION_REJECTED", "SAGA_CANCELLED"
+}
+
+message ReleaseBedResponse {
+  string admission_id = 1;
+  string bed_number = 2;
+  bool released = 3;
   bool degraded = 4;
   string message = 5;
 }
