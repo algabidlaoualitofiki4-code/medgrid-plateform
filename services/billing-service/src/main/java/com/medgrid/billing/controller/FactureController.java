@@ -1,5 +1,7 @@
 package com.medgrid.billing.controller;
-
+import com.medgrid.billing.dto.FactureDtos.TariffResponse;
+import com.medgrid.billing.service.TariffService;
+import java.util.List;
 import com.medgrid.billing.dto.FactureDtos.Synthese;
 import com.medgrid.billing.domain.InvoiceStatus;
 import com.medgrid.billing.dto.FactureDtos.CreateRequest;
@@ -31,9 +33,11 @@ import org.springframework.http.MediaType;
 public class FactureController {
 
     private final InvoiceService service;
+    private final TariffService tariffService;
 
-    public FactureController(InvoiceService service) {
+    public FactureController(InvoiceService service, TariffService tariffService) {
         this.service = service;
+        this.tariffService = tariffService;
     }
 
     @PostMapping
@@ -77,5 +81,9 @@ public class FactureController {
                         ContentDisposition.attachment().filename(file.filename()).build().toString())
                 .contentType(MediaType.APPLICATION_PDF)
                 .body(file.content());
+    }
+    @GetMapping("/tarifs")
+    public List<TariffResponse> tarifs() {
+        return tariffService.list();
     }
 }

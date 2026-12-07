@@ -90,4 +90,5 @@ public final class FactureDtos {
             BigDecimal totalMutuelle,
             BigDecimal totalPaye,
             BigDecimal totalEnAttente) {}
+    public record TariffResponse(String codeActe, String libelle, BigDecimal prixUnitaire) {}
 }
