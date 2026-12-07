@@ -61,11 +61,6 @@ public class InvoiceService {
         return FactureResponse.from(find(id));
     }
 
-    @Transactional(readOnly = true)
-    public PdfFile pdf(UUID id) {
-        Invoice invoice = find(id);
-        return new PdfFile(invoice.getInvoiceNumber() + ".pdf", pdfService.render(invoice));
-    }
 
     @Transactional(readOnly = true)
     public PagedResponse<FactureResponse> list(InvoiceStatus status, Pageable pageable) {
@@ -91,6 +86,11 @@ public class InvoiceService {
         Invoice invoice = find(id);
         invoice.pay(amount);
         return FactureResponse.from(invoice);
+    }
+    @Transactional(readOnly = true)
+    public PdfFile pdf(UUID id) {
+        Invoice invoice = find(id);
+        return new PdfFile(invoice.getInvoiceNumber() + ".pdf", pdfService.render(invoice));
     }
     @Transactional(readOnly = true)
     public Synthese synthese() {

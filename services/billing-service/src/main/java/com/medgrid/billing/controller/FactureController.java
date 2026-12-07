@@ -1,4 +1,5 @@
 package com.medgrid.billing.controller;
+
 import com.medgrid.billing.dto.FactureDtos.Synthese;
 import com.medgrid.billing.domain.InvoiceStatus;
 import com.medgrid.billing.dto.FactureDtos.CreateRequest;
@@ -53,22 +54,6 @@ public class FactureController {
         return service.list(statut, pageable);
     }
 
-    @GetMapping("/{id}")
-    public FactureResponse get(@PathVariable UUID id) {
-        return service.get(id);
-    }
-
-    @GetMapping(value = "/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
-    public ResponseEntity<byte[]> pdf(@PathVariable UUID id) {
-        InvoiceService.PdfFile file = service.pdf(id);
-        return ResponseEntity.ok()
-                .header(
-                        HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment().filename(file.filename()).build().toString())
-                .contentType(MediaType.APPLICATION_PDF)
-                .body(file.content());
-    }
-
     @GetMapping("/synthese")
     public Synthese synthese() {
         return service.synthese();
@@ -82,5 +67,15 @@ public class FactureController {
     @PostMapping("/{id}/paiements")
     public FactureResponse pay(@PathVariable UUID id, @Valid @RequestBody PaymentRequest request) {
         return service.pay(id, request.montant());
+    }
+    @GetMapping(value = "/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> pdf(@PathVariable UUID id) {
+        InvoiceService.PdfFile file = service.pdf(id);
+        return ResponseEntity.ok()
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(file.filename()).build().toString())
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(file.content());
     }
 }
