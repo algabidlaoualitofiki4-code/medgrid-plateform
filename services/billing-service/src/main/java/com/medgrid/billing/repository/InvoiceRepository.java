@@ -17,6 +17,7 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
     Optional<Invoice> findByAdmissionId(UUID admissionId);
 
     Page<Invoice> findByStatus(InvoiceStatus status, Pageable pageable);
+
     @Query(
             """
             select i.status, count(i), sum(i.totalAmount), sum(i.insuranceShare),
