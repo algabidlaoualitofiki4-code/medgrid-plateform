@@ -21,7 +21,7 @@ public class Creneau {
     private OffsetDateTime fin;
 
     @Version
-    private long version;
+    private Long version;
 
     protected Creneau() { }
 
@@ -39,5 +39,5 @@ public class Creneau {
     public UUID getMedecinId() { return medecinId; }
     public OffsetDateTime getDebut() { return debut; }
     public OffsetDateTime getFin() { return fin; }
-    public long getVersion() { return version; }
+    public Long getVersion() { return version; }
 }

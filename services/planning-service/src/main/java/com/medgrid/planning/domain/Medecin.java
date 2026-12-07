@@ -23,7 +23,7 @@ public class Medecin {
     private boolean actif = true;
 
     @Version
-    private long version;
+    private Long version;
 
     protected Medecin() { }
 
@@ -40,5 +40,5 @@ public class Medecin {
     public String getSpecialite() { return specialite; }
     public boolean isActif() { return actif; }
     public void setActif(boolean actif) { this.actif = actif; }
-    public long getVersion() { return version; }
+    public Long getVersion() { return version; }
 }

@@ -34,7 +34,7 @@ public class RendezVous {
     private OffsetDateTime createdAt = OffsetDateTime.now();
 
     @Version
-    private long version;
+    private Long version;
 
     protected RendezVous() { }
 
@@ -69,5 +69,5 @@ public class RendezVous {
     public boolean isRappelEnvoye() { return rappelEnvoye; }
     public void setRappelEnvoye(boolean rappelEnvoye) { this.rappelEnvoye = rappelEnvoye; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
-    public long getVersion() { return version; }
+    public Long getVersion() { return version; }
 }
