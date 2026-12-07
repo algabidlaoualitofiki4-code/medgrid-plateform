@@ -34,6 +34,12 @@ public class Medecin {
         this.specialite = specialite;
     }
 
+    public void modifier(String nom, String prenom, String specialite) {
+        this.nom = nom;
+        this.prenom = prenom;
+        this.specialite = specialite;
+    }
+
     public UUID getId() { return id; }
     public String getNom() { return nom; }
     public String getPrenom() { return prenom; }
@@ -41,4 +47,5 @@ public class Medecin {
     public boolean isActif() { return actif; }
     public void setActif(boolean actif) { this.actif = actif; }
     public Long getVersion() { return version; }
+
 }

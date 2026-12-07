@@ -35,6 +35,21 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                         : "Le créneau vient d'être modifié, réessayez.");
     }
 
+    @ExceptionHandler(MedecinIntrouvableException.class)
+    ProblemDetail medecinIntrouvable(MedecinIntrouvableException ex) {
+        return probleme(HttpStatus.NOT_FOUND, "Médecin introuvable", ex.getMessage());
+    }
+
+    @ExceptionHandler(CreneauChevauchantException.class)
+    ProblemDetail chevauchement(CreneauChevauchantException ex) {
+        return probleme(HttpStatus.CONFLICT, "Chevauchement de créneau", ex.getMessage());
+    }
+
+    @ExceptionHandler(DonneesInvalidesException.class)
+    ProblemDetail donneesInvalides(DonneesInvalidesException ex) {
+        return probleme(HttpStatus.BAD_REQUEST, "Données invalides", ex.getMessage());
+    }
+
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex, HttpHeaders headers,

@@ -8,6 +8,6 @@ import java.util.UUID;
 
 public interface RendezVousRepository extends JpaRepository<RendezVous, UUID> {
     List<RendezVous> findByPatientIdOrderByCreatedAtDesc(UUID patientId);
-
     boolean existsByCreneauIdAndStatutNot(UUID creneauId, StatutRendezVous statut);
+    boolean existsByCreneauId(UUID creneauId);
 }
