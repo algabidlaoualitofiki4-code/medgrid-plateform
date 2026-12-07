@@ -2,7 +2,10 @@ asyncapi: 2.6.0
 info:
   title: MedGrid Events Contract
   version: 1.0.0
-  description: Événements échangés via RabbitMQ (exchange medgrid.events, type topic)
+  description: >
+    Événements échangés via RabbitMQ. Chaque service publie sur son propre exchange topic
+    durable (admission.events, billing.events, ...) avec le type d'événement comme
+    routing key. Les messages sont du JSON plat.
 defaultContentType: application/json
 channels:
   admission.creee:
@@ -21,46 +24,42 @@ channels:
               required: [admissionId, patientId, type, statut]
   admission.cloturee:
     description: >
-      Publié par admission-service à la clôture d'une admission (outbox).
-      Consommé par billing-service (file durable billing.admission.cloturee avec DLQ).
-      Les montants sont des chaînes décimales (2 décimales) pour éviter les erreurs
-      d'arrondi flottant. Les consommateurs ignorent les propriétés inconnues.
+      Publié par admission-service via l'outbox sur l'exchange admission.events
+      (routing key admission.cloturee) à la clôture d'une admission. Consommé par
+      billing-service (file durable billing.admission.cloturee avec DLQ). Les tarifs
+      appartiennent à billing-service : le message ne contient que des codes d'actes et
+      des quantités. Les consommateurs ignorent les propriétés inconnues et dédupliquent
+      sur eventId.
     publish:
       message:
         payload:
           type: object
-          required: [eventId, eventType, occurredAt, payload]
+          required: [eventId, eventType, occurredAt, admissionId, patientId, closedAt, lines]
           properties:
             eventId: { type: string, format: uuid }
             eventType: { type: string, const: admission.cloturee }
             occurredAt: { type: string, format: date-time }
-            traceId: { type: string }
-            payload:
-              type: object
-              required: [admissionId, patientId, closedAt, lines]
-              properties:
-                admissionId: { type: string, format: uuid }
-                patientId: { type: string, format: uuid }
-                insuredNumber:
-                  type: [string, "null"]
-                  description: Numéro d'assuré (null si le patient n'a pas de mutuelle)
-                claimNumber:
-                  type: [string, "null"]
-                  description: Numéro de dossier retourné par RequestPreApproval (SOAP insurance)
-                closedAt: { type: string, format: date-time }
-                lines:
-                  type: array
-                  minItems: 1
-                  items:
-                    type: object
-                    required: [actCode, label, quantity, unitPrice]
-                    properties:
-                      actCode: { type: string }
-                      label: { type: string }
-                      quantity: { type: integer, minimum: 1 }
-                      unitPrice:
-                        type: string
-                        pattern: '^\d+(\.\d{1,2})?$'
+            admissionId: { type: string, format: uuid }
+            patientId: { type: string, format: uuid }
+            insuredNumber:
+              type: [string, "null"]
+              description: Valeur de Admission.mutualNumber (null si pas de mutuelle)
+            claimNumber:
+              type: [string, "null"]
+              description: Numéro de dossier retourné par RequestPreApproval (SOAP insurance)
+            admittedAt: { type: string, format: date-time }
+            closedAt: { type: string, format: date-time }
+            lines:
+              type: array
+              minItems: 1
+              description: Actes réalisés, dont une ligne SEJOUR (quantity = nombre de jours, minimum 1)
+              items:
+                type: object
+                required: [actCode, quantity]
+                properties:
+                  actCode: { type: string }
+                  label: { type: string }
+                  quantity: { type: integer, minimum: 1 }
   mesure.recue:
     publish:
       message:
@@ -80,28 +79,25 @@ channels:
           type: object
           required: [eventId, eventType, occurredAt, payload]
   facture.emise:
-    description: Publié par billing-service lorsqu'une facture passe au statut EMISE.
+    description: >
+      Publié par billing-service sur l'exchange billing.events (routing key facture.emise)
+      lorsqu'une facture passe au statut EMISE. Montants en chaînes décimales.
     publish:
       message:
         payload:
           type: object
-          required: [eventId, eventType, occurredAt, payload]
+          required: [eventId, eventType, occurredAt, invoiceId, invoiceNumber, admissionId, patientId, totalAmount, patientShare]
           properties:
             eventId: { type: string, format: uuid }
             eventType: { type: string, const: facture.emise }
             occurredAt: { type: string, format: date-time }
-            traceId: { type: string }
-            payload:
-              type: object
-              required: [invoiceId, invoiceNumber, admissionId, patientId, totalAmount, patientShare]
-              properties:
-                invoiceId: { type: string, format: uuid }
-                invoiceNumber: { type: string }
-                admissionId: { type: string, format: uuid }
-                patientId: { type: string, format: uuid }
-                totalAmount: { type: string, pattern: '^\d+\.\d{2}$' }
-                insuranceShare: { type: string, pattern: '^\d+\.\d{2}$' }
-                patientShare: { type: string, pattern: '^\d+\.\d{2}$' }
+            invoiceId: { type: string, format: uuid }
+            invoiceNumber: { type: string }
+            admissionId: { type: string, format: uuid }
+            patientId: { type: string, format: uuid }
+            totalAmount: { type: string, pattern: '^\d+\.\d{2}$' }
+            insuranceShare: { type: string, pattern: '^\d+\.\d{2}$' }
+            patientShare: { type: string, pattern: '^\d+\.\d{2}$' }
   audit.acces:
     publish:
       message:
