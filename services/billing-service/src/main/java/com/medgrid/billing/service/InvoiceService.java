@@ -131,7 +131,7 @@ public class InvoiceService {
         return invoices.findById(id).orElseThrow(() -> new InvoiceNotFoundException(id));
     }
 
-    private static String newNumber() {
+    public static String newNumber() {
         return "FAC-"
                 + Year.now().getValue()
                 + "-"

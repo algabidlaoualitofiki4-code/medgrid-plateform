@@ -35,6 +35,9 @@ public class Invoice {
     @Column(unique = true, length = 80)
     private String idempotencyKey;
 
+    @Column(length = 40)
+    private String claimNumber;
+
     @Column(nullable = false, unique = true, length = 40)
     private String invoiceNumber;
 
@@ -171,4 +174,6 @@ public class Invoice {
     public BigDecimal getPaidAmount() { return paidAmount; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getIssuedAt() { return issuedAt; }
+    public String getClaimNumber() { return claimNumber; }
+    public void setClaimNumber(String claimNumber) { this.claimNumber = claimNumber; }
 }
