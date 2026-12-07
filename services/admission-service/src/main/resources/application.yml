@@ -20,6 +20,17 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+    listener:
+      simple:
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1000ms
 
 logging:
   level:
@@ -45,6 +56,8 @@ resilience4j:
     instances:
       telemetry:
         base-config: default
+      insurance:
+        base-config: default
   retry:
     configs:
       default:
@@ -55,12 +68,16 @@ resilience4j:
     instances:
       telemetry:
         base-config: default
+      insurance:
+        base-config: default
   timelimiter:
     configs:
       default:
         timeout-duration: 5s
     instances:
       telemetry:
+        base-config: default
+      insurance:
         base-config: default
 
 management:
@@ -71,3 +88,12 @@ management:
   endpoint:
     health:
       show-details: always
+
+medgrid:
+  outbox:
+    exchange: admission.events
+    poll-interval-ms: 3000
+insurance:
+  service:
+    url: http://localhost:8084/ws
+    default-uri: http://localhost:8084/ws/insurance

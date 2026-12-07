@@ -31,9 +31,25 @@ public class Admission {
   @Column(length = 50)
   private String bedNumber;
 
-  // ---- Saga step 2: bed reservation ----
-  @Column(name = "bed_reserved_at")
-  private Instant bedReservedAt;
+  // ---- Saga step 3: insurance / mutual ----
+  @Column(length = 50)
+  private String mutualNumber;
+
+  @Column(length = 50)
+  private String mutualCode;
+
+  @Enumerated(EnumType.STRING)
+  @Column(length = 30)
+  private MutualStatus mutualStatus;
+
+  @Column(unique = true, length = 100)
+  private String idempotencyKey;
+
+  @Column(name = "insurance_checked_at")
+  private Instant insuranceCheckedAt;
+
+  @Column(length = 500)
+  private String insuranceMessage;
 
   @CreationTimestamp
   @Column(nullable = false, updatable = false)
@@ -99,12 +115,52 @@ public class Admission {
     this.bedNumber = bedNumber;
   }
 
-  public Instant getBedReservedAt() {
-    return bedReservedAt;
+  public String getMutualNumber() {
+    return mutualNumber;
   }
 
-  public void setBedReservedAt(Instant bedReservedAt) {
-    this.bedReservedAt = bedReservedAt;
+  public void setMutualNumber(String mutualNumber) {
+    this.mutualNumber = mutualNumber;
+  }
+
+  public String getMutualCode() {
+    return mutualCode;
+  }
+
+  public void setMutualCode(String mutualCode) {
+    this.mutualCode = mutualCode;
+  }
+
+  public MutualStatus getMutualStatus() {
+    return mutualStatus;
+  }
+
+  public void setMutualStatus(MutualStatus mutualStatus) {
+    this.mutualStatus = mutualStatus;
+  }
+
+  public String getIdempotencyKey() {
+    return idempotencyKey;
+  }
+
+  public void setIdempotencyKey(String idempotencyKey) {
+    this.idempotencyKey = idempotencyKey;
+  }
+
+  public Instant getInsuranceCheckedAt() {
+    return insuranceCheckedAt;
+  }
+
+  public void setInsuranceCheckedAt(Instant insuranceCheckedAt) {
+    this.insuranceCheckedAt = insuranceCheckedAt;
+  }
+
+  public String getInsuranceMessage() {
+    return insuranceMessage;
+  }
+
+  public void setInsuranceMessage(String insuranceMessage) {
+    this.insuranceMessage = insuranceMessage;
   }
 
   public Instant getCreatedAt() {

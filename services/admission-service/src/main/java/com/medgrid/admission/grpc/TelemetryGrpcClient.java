@@ -10,11 +10,12 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
- * gRPC client to telemetry-service (Member 3) for atomic bed reservation.
+ * gRPC client to telemetry-service (Member 3) for atomic bed reservation AND compensation release
+ * (PR #6).
  *
- * <p>Wrapped with a Resilience4j circuit breaker + retry named "telemetry". When the circuit is
- * open or the gRPC call throws, the fallback returns a degraded response so the saga stays in
- * EN_ATTENTE_LIT + HTTP 202 (mode degrade, per spec §3.A step 2).
+ * <p>Both calls are wrapped with a Resilience4j circuit breaker + retry named "telemetry".
+ * Fallbacks return degraded=true so the saga can record the compensation intent in the outbox and
+ * retry later (at-least-once delivery).
  */
 @Component
 public class TelemetryGrpcClient {
@@ -33,21 +34,39 @@ public class TelemetryGrpcClient {
     try {
       return bedReservationStub.reserveBed(req);
     } catch (StatusRuntimeException e) {
-      log.warn("gRPC call to telemetry-service failed: {}", e.getStatus());
-      throw e; // let retry + circuit breaker handle it
+      log.warn("gRPC ReserveBed failed: {}", e.getStatus());
+      throw e;
     }
   }
 
-  /**
-   * Fallback: telemetry-service unavailable -> degraded=true. The saga keeps the admission in
-   * EN_ATTENTE_LIT and answers HTTP 202.
-   */
+  /** PR #6: compensation — release a previously reserved bed. */
+  @CircuitBreaker(name = "telemetry", fallbackMethod = "fallbackReleaseBed")
+  @Retry(name = "telemetry")
+  public ReleaseBedResponse releaseBed(String admissionId, String bedNumber, String reason) {
+    log.info(
+        "gRPC ReleaseBed to telemetry-service for admission {} bed {} reason {}",
+        admissionId,
+        bedNumber,
+        reason);
+    ReleaseBedRequest req =
+        ReleaseBedRequest.newBuilder()
+            .setAdmissionId(admissionId)
+            .setBedNumber(bedNumber)
+            .setReason(reason)
+            .build();
+    try {
+      return bedReservationStub.releaseBed(req);
+    } catch (StatusRuntimeException e) {
+      log.warn("gRPC ReleaseBed failed: {}", e.getStatus());
+      throw e;
+    }
+  }
+
   @SuppressWarnings("unused")
   private ReserveBedResponse fallbackReserveBed(String admissionId, String ward, Throwable t) {
     log.warn(
-        "Telemetry service unavailable for admission {} ward {}: {} - degraded mode.",
+        "Telemetry unavailable (reserveBed) admission {}: {} - degraded.",
         admissionId,
-        ward,
         t.toString());
     return ReserveBedResponse.newBuilder()
         .setAdmissionId(admissionId)
@@ -55,6 +74,28 @@ public class TelemetryGrpcClient {
         .setReserved(false)
         .setDegraded(true)
         .setMessage("Telemetry service unavailable: " + t.getClass().getSimpleName())
+        .build();
+  }
+
+  /**
+   * Fallback for releaseBed: telemetry down -> degraded=true. The saga still records the
+   * compensation intent in the outbox; the outbox relay will retry delivery (at-least-once) once
+   * telemetry recovers.
+   */
+  @SuppressWarnings("unused")
+  private ReleaseBedResponse fallbackReleaseBed(
+      String admissionId, String bedNumber, String reason, Throwable t) {
+    log.warn(
+        "Telemetry unavailable (releaseBed) admission {} bed {}: {} - degraded.",
+        admissionId,
+        bedNumber,
+        t.toString());
+    return ReleaseBedResponse.newBuilder()
+        .setAdmissionId(admissionId)
+        .setBedNumber(bedNumber)
+        .setReleased(false)
+        .setDegraded(true)
+        .setMessage("Telemetry service unavailable (release): " + t.getClass().getSimpleName())
         .build();
   }
 }

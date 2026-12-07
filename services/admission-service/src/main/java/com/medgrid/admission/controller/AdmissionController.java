@@ -2,7 +2,7 @@ package com.medgrid.admission.controller;
 
 import com.medgrid.admission.dto.AdmissionCreateRequest;
 import com.medgrid.admission.dto.AdmissionDTO;
-import com.medgrid.admission.dto.ReserveBedRequest;
+import com.medgrid.admission.dto.ConfirmAdmissionRequest;
 import com.medgrid.admission.service.AdmissionService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -39,16 +39,29 @@ public class AdmissionController {
   }
 
   /**
-   * Saga step 2: reserve a bed via telemetry-service gRPC.
+   * Saga step 3: confirm an admission with mutual insurance validation.
    *
-   * <p>HTTP status: - reserved -> 200, status LIT_RESERVE - refused -> 200, status REJETE (no bed
-   * available) - degraded -> 202, status EN_ATTENTE_LIT (telemetry unreachable -> fallback)
+   * <p>The client MUST send an Idempotency-Key header. If the same key is replayed, the original
+   * admission is returned without re-calling insurance.
+   *
+   * <p>HTTP status depends on the mutual status: - COVERED -> 200, status ADMIS - NOT_COVERED ->
+   * 200, status REJETE - PENDING -> 202, status EN_ATTENTE_MUTUELLE (insurance service was
+   * unavailable)
    */
-  @PostMapping("/{id}/reserve-bed")
-  public ResponseEntity<AdmissionDTO> reserveBed(
-      @PathVariable UUID id, @Valid @RequestBody ReserveBedRequest req) {
-    AdmissionService.ReserveBedResult r = admissionService.reserveBed(id, req);
-    HttpStatus status = r.degraded() ? HttpStatus.ACCEPTED : HttpStatus.OK;
-    return ResponseEntity.status(status).body(r.dto());
+  @PostMapping("/{id}/confirm")
+  public ResponseEntity<AdmissionDTO> confirmAdmission(
+      @PathVariable UUID id,
+      @Valid @RequestBody ConfirmAdmissionRequest req,
+      @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+
+    AdmissionService.AdmissionResult result =
+        admissionService.confirmAdmission(id, req, idempotencyKey);
+
+    HttpStatus status =
+        switch (result.mutualStatus()) {
+          case COVERED, NOT_COVERED -> HttpStatus.OK;
+          case PENDING, UNAVAILABLE -> HttpStatus.ACCEPTED;
+        };
+    return ResponseEntity.status(status).body(result.dto());
   }
 }
