@@ -13,7 +13,7 @@ import org.springframework.oxm.XmlMappingException;
 import org.springframework.oxm.jaxb.Jaxb2Marshaller;
 import org.springframework.stereotype.Component;
 import org.springframework.ws.client.WebServiceIOException;
-import org.springframework.ws.client.WebServiceTransportException;
+
 import org.springframework.ws.client.core.WebServiceTemplate;
 import org.springframework.ws.soap.SoapFaultDetail;
 import org.springframework.ws.soap.SoapFaultDetailElement;
@@ -60,7 +60,7 @@ public class InsuranceClient {
             return response;
         } catch (SoapFaultClientException e) {
             throw translate(e);
-        } catch (WebServiceIOException | WebServiceTransportException e) {
+        } catch (WebServiceIOException e) { // also covers WebServiceTransportException
             throw new InsuranceUnavailableException("Insurance service unreachable", e);
         }
     }

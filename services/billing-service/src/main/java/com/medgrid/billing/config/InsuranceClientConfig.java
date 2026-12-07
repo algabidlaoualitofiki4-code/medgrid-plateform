@@ -1,12 +1,12 @@
 package com.medgrid.billing.config;
 
-import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.webservices.client.WebServiceTemplateBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.oxm.jaxb.Jaxb2Marshaller;
 import org.springframework.ws.client.core.WebServiceTemplate;
+import org.springframework.ws.transport.http.ClientHttpRequestMessageSender;
 
 @Configuration
 public class InsuranceClientConfig {
@@ -20,15 +20,16 @@ public class InsuranceClientConfig {
 
     @Bean
     public WebServiceTemplate insuranceWebServiceTemplate(
-            WebServiceTemplateBuilder builder,
-            Jaxb2Marshaller insuranceMarshaller,
-            @Value("${medgrid.insurance.uri}") String uri) {
-        return builder
-                .setMarshaller(insuranceMarshaller)
-                .setUnmarshaller(insuranceMarshaller)
-                .setDefaultUri(uri)
-                .setConnectTimeout(Duration.ofSeconds(2))
-                .setReadTimeout(Duration.ofSeconds(5))
-                .build();
+            Jaxb2Marshaller insuranceMarshaller, @Value("${medgrid.insurance.uri}") String uri) {
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(2000); // ms
+        requestFactory.setReadTimeout(5000); // ms
+
+        WebServiceTemplate template = new WebServiceTemplate();
+        template.setMarshaller(insuranceMarshaller);
+        template.setUnmarshaller(insuranceMarshaller);
+        template.setDefaultUri(uri);
+        template.setMessageSender(new ClientHttpRequestMessageSender(requestFactory));
+        return template;
     }
 }

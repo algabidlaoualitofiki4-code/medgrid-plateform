@@ -23,11 +23,7 @@ public final class FactureDtos {
             @Min(1) int quantite,
             @NotNull @DecimalMin("0.00") BigDecimal prixUnitaire) {}
 
-    public record CreateRequest(
-            @NotNull UUID admissionId,
-            @NotNull UUID patientId,
-            String numeroAssure,
-            @NotEmpty @Valid List<LineRequest> lignes) {}
+
 
     public record PaymentRequest(@NotNull @DecimalMin("0.01") BigDecimal montant) {}
 
