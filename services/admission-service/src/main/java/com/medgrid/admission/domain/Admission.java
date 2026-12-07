@@ -10,172 +10,184 @@ import org.hibernate.annotations.UpdateTimestamp;
 @Table(name = "admissions")
 public class Admission {
 
-  @Id
-  @GeneratedValue(strategy = GenerationType.UUID)
-  private UUID id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
 
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "patient_id", nullable = false)
-  private Patient patient;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "patient_id", nullable = false)
+    private Patient patient;
 
-  @Enumerated(EnumType.STRING)
-  @Column(nullable = false, length = 30)
-  private AdmissionStatus status = AdmissionStatus.EN_ATTENTE;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private AdmissionStatus status = AdmissionStatus.EN_ATTENTE;
 
-  @Column(length = 500)
-  private String notes;
+    @Column(length = 500)
+    private String notes;
 
-  @Column(length = 100)
-  private String ward;
+    @Column(length = 100)
+    private String ward;
 
-  @Column(length = 50)
-  private String bedNumber;
+    @Column(length = 50)
+    private String bedNumber;
 
-  // ---- Saga step 3: insurance / mutual ----
-  @Column(length = 50)
-  private String mutualNumber;
+    // ---- Saga step 2: bed reservation (PR #4b) ----
+    @Column(name = "bed_reserved_at")
+    private Instant bedReservedAt;
 
-  @Column(length = 50)
-  private String mutualCode;
+    // ---- Saga step 3: insurance / mutual (PR #5) ----
+    @Column(length = 50)
+    private String mutualNumber;
 
-  @Enumerated(EnumType.STRING)
-  @Column(length = 30)
-  private MutualStatus mutualStatus;
+    @Column(length = 50)
+    private String mutualCode;
 
-  @Column(unique = true, length = 100)
-  private String idempotencyKey;
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
+    private MutualStatus mutualStatus;
 
-  @Column(name = "insurance_checked_at")
-  private Instant insuranceCheckedAt;
+    @Column(unique = true, length = 100)
+    private String idempotencyKey;
 
-  @Column(length = 500)
-  private String insuranceMessage;
+    @Column(name = "insurance_checked_at")
+    private Instant insuranceCheckedAt;
 
-  @CreationTimestamp
-  @Column(nullable = false, updatable = false)
-  private Instant createdAt;
+    @Column(length = 500)
+    private String insuranceMessage;
 
-  @UpdateTimestamp
-  @Column(nullable = false)
-  private Instant updatedAt;
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private Instant createdAt;
 
-  public Admission() {}
+    @UpdateTimestamp
+    @Column(nullable = false)
+    private Instant updatedAt;
 
-  public Admission(Patient patient, String ward, String notes) {
-    this.patient = patient;
-    this.ward = ward;
-    this.notes = notes;
-  }
+    public Admission() {}
 
-  public UUID getId() {
-    return id;
-  }
+    public Admission(Patient patient, String ward, String notes) {
+        this.patient = patient;
+        this.ward = ward;
+        this.notes = notes;
+    }
 
-  public void setId(UUID id) {
-    this.id = id;
-  }
+    public UUID getId() {
+        return id;
+    }
 
-  public Patient getPatient() {
-    return patient;
-  }
+    public void setId(UUID id) {
+        this.id = id;
+    }
 
-  public void setPatient(Patient patient) {
-    this.patient = patient;
-  }
+    public Patient getPatient() {
+        return patient;
+    }
 
-  public AdmissionStatus getStatus() {
-    return status;
-  }
+    public void setPatient(Patient patient) {
+        this.patient = patient;
+    }
 
-  public void setStatus(AdmissionStatus status) {
-    this.status = status;
-  }
+    public AdmissionStatus getStatus() {
+        return status;
+    }
 
-  public String getNotes() {
-    return notes;
-  }
+    public void setStatus(AdmissionStatus status) {
+        this.status = status;
+    }
 
-  public void setNotes(String notes) {
-    this.notes = notes;
-  }
+    public String getNotes() {
+        return notes;
+    }
 
-  public String getWard() {
-    return ward;
-  }
+    public void setNotes(String notes) {
+        this.notes = notes;
+    }
 
-  public void setWard(String ward) {
-    this.ward = ward;
-  }
+    public String getWard() {
+        return ward;
+    }
 
-  public String getBedNumber() {
-    return bedNumber;
-  }
+    public void setWard(String ward) {
+        this.ward = ward;
+    }
 
-  public void setBedNumber(String bedNumber) {
-    this.bedNumber = bedNumber;
-  }
+    public String getBedNumber() {
+        return bedNumber;
+    }
 
-  public String getMutualNumber() {
-    return mutualNumber;
-  }
+    public void setBedNumber(String bedNumber) {
+        this.bedNumber = bedNumber;
+    }
 
-  public void setMutualNumber(String mutualNumber) {
-    this.mutualNumber = mutualNumber;
-  }
+    public Instant getBedReservedAt() {
+        return bedReservedAt;
+    }
 
-  public String getMutualCode() {
-    return mutualCode;
-  }
+    public void setBedReservedAt(Instant bedReservedAt) {
+        this.bedReservedAt = bedReservedAt;
+    }
 
-  public void setMutualCode(String mutualCode) {
-    this.mutualCode = mutualCode;
-  }
+    public String getMutualNumber() {
+        return mutualNumber;
+    }
 
-  public MutualStatus getMutualStatus() {
-    return mutualStatus;
-  }
+    public void setMutualNumber(String mutualNumber) {
+        this.mutualNumber = mutualNumber;
+    }
 
-  public void setMutualStatus(MutualStatus mutualStatus) {
-    this.mutualStatus = mutualStatus;
-  }
+    public String getMutualCode() {
+        return mutualCode;
+    }
 
-  public String getIdempotencyKey() {
-    return idempotencyKey;
-  }
+    public void setMutualCode(String mutualCode) {
+        this.mutualCode = mutualCode;
+    }
 
-  public void setIdempotencyKey(String idempotencyKey) {
-    this.idempotencyKey = idempotencyKey;
-  }
+    public MutualStatus getMutualStatus() {
+        return mutualStatus;
+    }
 
-  public Instant getInsuranceCheckedAt() {
-    return insuranceCheckedAt;
-  }
+    public void setMutualStatus(MutualStatus mutualStatus) {
+        this.mutualStatus = mutualStatus;
+    }
 
-  public void setInsuranceCheckedAt(Instant insuranceCheckedAt) {
-    this.insuranceCheckedAt = insuranceCheckedAt;
-  }
+    public String getIdempotencyKey() {
+        return idempotencyKey;
+    }
 
-  public String getInsuranceMessage() {
-    return insuranceMessage;
-  }
+    public void setIdempotencyKey(String idempotencyKey) {
+        this.idempotencyKey = idempotencyKey;
+    }
 
-  public void setInsuranceMessage(String insuranceMessage) {
-    this.insuranceMessage = insuranceMessage;
-  }
+    public Instant getInsuranceCheckedAt() {
+        return insuranceCheckedAt;
+    }
 
-  public Instant getCreatedAt() {
-    return createdAt;
-  }
+    public void setInsuranceCheckedAt(Instant insuranceCheckedAt) {
+        this.insuranceCheckedAt = insuranceCheckedAt;
+    }
 
-  public void setCreatedAt(Instant createdAt) {
-    this.createdAt = createdAt;
-  }
+    public String getInsuranceMessage() {
+        return insuranceMessage;
+    }
 
-  public Instant getUpdatedAt() {
-    return updatedAt;
-  }
+    public void setInsuranceMessage(String insuranceMessage) {
+        this.insuranceMessage = insuranceMessage;
+    }
 
-  public void setUpdatedAt(Instant updatedAt) {
-    this.updatedAt = updatedAt;
-  }
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(Instant updatedAt) {
+        this.updatedAt = updatedAt;
+    }
 }

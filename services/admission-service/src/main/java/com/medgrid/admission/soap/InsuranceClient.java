@@ -32,7 +32,6 @@ public class InsuranceClient {
     Jaxb2Marshaller marshaller = new Jaxb2Marshaller();
     marshaller.setClassesToBeBound(InsuranceCheckRequest.class, InsuranceCheckResponse.class);
     // Spring Boot 3 / JAXB does not strictly require contextPath; set packages too for safety.
-    marshaller.setPackagesToScan("com.medgrid.admission.soap");
     try {
       marshaller.afterPropertiesSet();
     } catch (Exception e) {

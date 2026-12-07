@@ -4,6 +4,7 @@ import com.medgrid.admission.dto.AdmissionCreateRequest;
 import com.medgrid.admission.dto.AdmissionDTO;
 import com.medgrid.admission.dto.ConfirmAdmissionRequest;
 import com.medgrid.admission.service.AdmissionService;
+import com.medgrid.admission.dto.ReserveBedRequest;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
@@ -64,4 +65,11 @@ public class AdmissionController {
         };
     return ResponseEntity.status(status).body(result.dto());
   }
+    @PostMapping("/{id}/reserve-bed")
+    public ResponseEntity<AdmissionDTO> reserveBed(
+            @PathVariable UUID id, @Valid @RequestBody ReserveBedRequest req) {
+        AdmissionService.ReserveBedResult result = admissionService.reserveBed(id, req);
+        HttpStatus status = result.degraded() ? HttpStatus.ACCEPTED : HttpStatus.OK;
+        return ResponseEntity.status(status).body(result.dto());
+    }
 }
