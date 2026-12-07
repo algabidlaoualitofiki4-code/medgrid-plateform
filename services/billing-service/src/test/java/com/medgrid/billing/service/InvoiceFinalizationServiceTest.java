@@ -6,6 +6,9 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+
 import com.medgrid.billing.client.InsuranceClient;
 import com.medgrid.billing.domain.Invoice;
 import com.medgrid.billing.domain.InvoiceLine;
@@ -24,8 +27,9 @@ class InvoiceFinalizationServiceTest {
 
     private final InvoiceRepository invoices = mock(InvoiceRepository.class);
     private final InsuranceClient insurance = mock(InsuranceClient.class);
+    private final InvoiceEventRecorder events = mock(InvoiceEventRecorder.class);
     private final InvoiceFinalizationService service =
-            new InvoiceFinalizationService(invoices, insurance);
+            new InvoiceFinalizationService(invoices, insurance, events);
     private final UUID id = UUID.randomUUID();
 
     // total = 2 x 50.00 = 100.00
@@ -61,6 +65,7 @@ class InvoiceFinalizationServiceTest {
         assertThat(invoice.getStatus()).isEqualTo(InvoiceStatus.EMISE);
         assertThat(invoice.getInsuranceShare()).isEqualByComparingTo("80.00");
         assertThat(invoice.getPatientShare()).isEqualByComparingTo("20.00");
+        verify(events).invoiceIssued(invoice);
     }
 
     @Test
@@ -81,6 +86,7 @@ class InvoiceFinalizationServiceTest {
 
         assertThat(service.finalizeInvoice(id)).isEqualTo(Outcome.REJECTED);
         assertThat(invoice.getStatus()).isEqualTo(InvoiceStatus.REJETEE);
+        verify(events, never()).invoiceIssued(any());
     }
 
     @Test

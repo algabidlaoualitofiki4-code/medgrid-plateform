@@ -24,10 +24,13 @@ public class InvoiceFinalizationService {
 
     private final InvoiceRepository invoices;
     private final InsuranceClient insurance;
+    private final InvoiceEventRecorder events;
 
-    public InvoiceFinalizationService(InvoiceRepository invoices, InsuranceClient insurance) {
+    public InvoiceFinalizationService(
+            InvoiceRepository invoices, InsuranceClient insurance, InvoiceEventRecorder events) {
         this.invoices = invoices;
         this.insurance = insurance;
+        this.events = events;
     }
 
     /** Applies the mutuelle share and issues a draft invoice. Safe to call repeatedly. */
@@ -42,6 +45,7 @@ public class InvoiceFinalizationService {
         if (claim == null || claim.isBlank()) { // no mutuelle: the patient pays everything
             invoice.applyInsurance(BigDecimal.ZERO);
             invoice.issue();
+            events.invoiceIssued(invoice);
             return Outcome.ISSUED;
         }
 
@@ -49,6 +53,7 @@ public class InvoiceFinalizationService {
             BigDecimal covered = closeOrRecover(claim, invoice.getTotalAmount());
             invoice.applyInsurance(covered);
             invoice.issue();
+            events.invoiceIssued(invoice);
             return Outcome.ISSUED;
         } catch (InsuranceRejectedException e) {
             log.warn("Insurance rejected invoice {}: {}", invoice.getInvoiceNumber(), e.getMessage());

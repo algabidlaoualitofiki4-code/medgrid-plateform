@@ -30,10 +30,13 @@ public class InvoiceService {
 
     private final InvoiceRepository invoices;
     private final InvoicePdfService pdfService;
+    private final InvoiceEventRecorder events;
 
-    public InvoiceService(InvoiceRepository invoices, InvoicePdfService pdfService) {
+    public InvoiceService(
+            InvoiceRepository invoices, InvoicePdfService pdfService, InvoiceEventRecorder events) {
         this.invoices = invoices;
         this.pdfService = pdfService;
+        this.events = events;
     }
 
     @Transactional
@@ -79,6 +82,7 @@ public class InvoiceService {
     public FactureResponse issue(UUID id) {
         Invoice invoice = find(id);
         invoice.issue();
+        events.invoiceIssued(invoice);
         return FactureResponse.from(invoice);
     }
 

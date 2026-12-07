@@ -11,7 +11,7 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class RabbitConfig {
-
+    public static final String BILLING_EXCHANGE = "billing.events";
     public static final String ADMISSION_EXCHANGE = "admission.events";
     public static final String ROUTING_KEY = "admission.cloturee";
     public static final String QUEUE = "billing.admission.cloturee";
@@ -49,5 +49,9 @@ public class RabbitConfig {
         return BindingBuilder.bind(admissionClosedDeadLetterQueue())
                 .to(billingDeadLetterExchange())
                 .with(DLQ);
+    }
+    @Bean
+    public TopicExchange billingExchange() {
+        return new TopicExchange(BILLING_EXCHANGE, true, false);
     }
 }
