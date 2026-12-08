@@ -22,6 +22,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
+
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -58,6 +60,7 @@ public class DeviceSimulationEngine {
   private ScheduledFuture<?> emissionTask;
   private ScheduledFuture<?> stopTask;
 
+  @Autowired
   public DeviceSimulationEngine(
       DeviceCatalog catalog,
       VitalSampleGenerator generator,

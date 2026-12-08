@@ -105,6 +105,8 @@ services:
       JWT_ISSUER: ${JWT_ISSUER:-medgrid-auth-service}
       JWT_PRIVATE_KEY_PEM: ${JWT_PRIVATE_KEY_PEM:-}
       JWT_PUBLIC_KEY_PEM: ${JWT_PUBLIC_KEY_PEM:-}
+      SPRING_AUTOCONFIGURE_EXCLUDE: org.springframework.boot.autoconfigure.mail.MailSenderAutoConfiguration
+      MANAGEMENT_HEALTH_MAIL_ENABLED: "false"
       SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USERNAME: ${SMTP_USERNAME:?Set SMTP_USERNAME}
@@ -287,6 +289,7 @@ services:
         SERVICE_NAME: billing-service
     container_name: medgrid-billing
     environment:
+      JWKS_URI: http://auth-service:8081/.well-known/jwks.json
       SERVER_PORT: 8087
       DB_URL: jdbc:postgresql://postgres:5432/billing_db
       DB_USER: ${POSTGRES_USER:-medgrid}
