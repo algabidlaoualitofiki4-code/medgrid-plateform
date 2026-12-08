@@ -90,19 +90,38 @@ Chaque service REST expose un `@RestControllerAdvice` retournant des erreurs con
   - **Réponses** : `200 OK`, `404 Not Found`.
 
 ### E. `billing-service` (Facturation & Paiements — Responsable : Membre 4)
-- **`POST /api/v1/factures`**
-  - **Rôles** : `FACTURATION`.
-  - **Comportement** : génère la facture (lignes d'actes, part mutuelle, reste à charge en `BigDecimal`, cycle `BROUILLON`, `EMISE`, `PAYEE_PARTIELLEMENT`, `PAYEE`, `REJETEE`).
-  - **Réponses** : `201 Created`, `422 Unprocessable Entity` (admission non clôturée).
-- **`GET /api/v1/factures/{id}/pdf`**
-  - **Rôles** : `FACTURATION`.
-  - **Réponses** : `200 OK` (`application/pdf`) — export PDF de la facture.
+Rôles : `FACTURATION` et `ADMIN` sur tout `/api/v1/factures/**` (contrôlé à la gateway et dans le service). Les montants sont des décimaux à 2 chiffres (`BigDecimal`). En fonctionnement normal, la facture est créée automatiquement à la réception de l'événement `admission.cloturee` ; `POST /api/v1/factures` sert aux cas manuels.
 
+**Objet facture** : `id`, `numero`, `admissionId`, `patientId`, `numeroAssure`, `statut` (`BROUILLON`, `EMISE`, `PAYEE_PARTIELLEMENT`, `PAYEE`, `REJETEE`), `lignes[]` (`codeActe`, `libelle`, `quantite`, `prixUnitaire`, `total`), `total`, `partMutuelle`, `resteACharge`, `paye`, `soldeRestant`, `creeLe`, `emiseLe`.
+
+- **`POST /api/v1/factures`**
+  - **En-tête requis** : `Idempotency-Key`.
+  - **Corps** : `{ "admissionId": uuid, "patientId": uuid, "numeroAssure": "string?", "numeroDossier": "string?", "lignes": [ { "codeActe": "string", "libelle": "string", "quantite": 1, "prixUnitaire": 50.00 } ] }`.
+  - **Réponses** : `201 Created` (facture `BROUILLON`), `200 OK` (même `Idempotency-Key` rejoué : facture existante), `400 Bad Request` (validation ou en-tête manquant), `409 Conflict` (une facture existe déjà pour cette admission).
+- **`GET /api/v1/factures?statut=&page=&size=`** — `200 OK`, liste paginée `{ contenu, page, taille, totalElements, totalPages }`, tri par date de création décroissante.
+- **`GET /api/v1/factures/{id}`** — `200 OK`, `404 Not Found`.
+- **`GET /api/v1/factures/synthese`** — `200 OK` : `{ parStatut[], totalFacture, totalMutuelle, totalPaye, totalEnAttente }` (factures émises et payées ; `totalEnAttente` = reste dû sur `EMISE` et `PAYEE_PARTIELLEMENT`).
+- **`GET /api/v1/factures/tarifs`** — `200 OK`, référentiel des actes facturables : `[ { "codeActe", "libelle", "prixUnitaire" } ]`. Les prix appartiennent à `billing-service`.
+- **`POST /api/v1/factures/{id}/emission`** — émet une facture `BROUILLON`. `200 OK`, `404`, `409 Conflict` (statut incompatible).
+- **`POST /api/v1/factures/{id}/regularisation`** — applique la part mutuelle (appel SOAP `CloseClaim`) puis émet la facture. `200 OK` avec la facture : `EMISE` si succès, `REJETEE` si la mutuelle refuse (faute métier), reste `BROUILLON` si l'assurance est indisponible (nouvelle tentative automatique chaque minute pour les factures issues d'événements). `404`.
+- **`POST /api/v1/factures/{id}/paiements`** — corps `{ "montant": 50.00 }` (maximum 2 décimales). `200 OK` (statut `PAYEE_PARTIELLEMENT` ou `PAYEE`), `400` (montant invalide), `404`, `409 Conflict` (statut incompatible ou montant supérieur au solde).
+- **`GET /api/v1/factures/{id}/pdf`** — `200 OK` (`application/pdf`), `404 Not Found`.
 ### F. `audit-service` (Journal d'audit — Responsable : Membre 1)
 - **`GET /api/v1/audit?patient=&from=&to=`**
   - **Rôles** : `ADMIN`.
   - **Réponses** : `200 OK` — consultation paginée des accès aux dossiers (qui, quoi, quand, sur quel patient).
 
+### G. `insurance-service` (Mutuelle — Responsable : Membre 4)
+Le contrat SOAP utilisé par `admission-service` et `billing-service` est `contracts/soap/insurance-v1.xsd` (endpoint `/ws`, WSDL sur `/ws/insurance.wsdl`). Une façade REST est exposée pour la console web.
+
+- **`GET /api/v1/mutuelle/couverture?numeroAssure=&acte=&date=`**
+  - **Rôles** : tout utilisateur authentifié (contrôlé à la gateway).
+  - **Paramètres** : `numeroAssure` et `acte` obligatoires, `date` (ISO `yyyy-MM-dd`) optionnelle (par défaut : aujourd'hui).
+  - **Réponses** :
+    - `200 OK` : `{ "eligible": true, "mutuelleCode": "string", "coverageRate": 0.8000, "remainingCeiling": 1904.00 }`.
+    - `400 Bad Request` : paramètre manquant.
+    - `404 Not Found` : assuré inconnu ou police non valide à cette date (`INVALID_POLICY`).
+    - `422 Unprocessable Entity` : acte non couvert (`COVERAGE_REFUSED`) ou plafond annuel atteint (`CEILING_EXCEEDED`).
 ---
 
 ## 5. Règles anti-conflits lors du versionnement REST (`/api/v1`)
