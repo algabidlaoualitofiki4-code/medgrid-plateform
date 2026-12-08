@@ -48,7 +48,7 @@ export function clearStoredTokens() {
 let refreshInFlight = null;
 
 export async function apiFetch(path, options = {}) {
-  const { skipAuth = false, idempotencyKey, ...requestOptions } = options;
+  const { skipAuth = false, idempotencyKey, responseType, silent = false, ...requestOptions } = options;
   const correlationId = crypto.randomUUID();
   window.dispatchEvent(new CustomEvent(CORRELATION_EVENT, { detail: correlationId }));
 
@@ -97,12 +97,18 @@ export async function apiFetch(path, options = {}) {
   const response = await execute(false);
   if (!response.ok) {
     const problem = await parseProblem(response, correlationId);
-    window.dispatchEvent(new CustomEvent(API_ERROR_EVENT, { detail: problem }));
+    if (!silent) {
+      window.dispatchEvent(new CustomEvent(API_ERROR_EVENT, { detail: problem }));
+    }
     throw new ApiError(problem);
   }
   if (response.status === 204) {
     return undefined;
   }
+    if (responseType === 'blob') {
+      return response.blob();
+    }
+
   if (response.headers.get('content-type')?.includes('application/json')) {
     return response.json();
   }

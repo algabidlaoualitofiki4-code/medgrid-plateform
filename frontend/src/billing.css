@@ -1,0 +1,225 @@
+/* Billing module (Membre 4) — uses the shared design tokens from styles.css */
+
+.billing-page {
+  display: grid;
+  gap: 18px;
+}
+
+.billing-kpi-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 0;
+}
+
+.billing-kpi-value {
+  font-size: 1.15rem;
+  white-space: nowrap;
+}
+
+.billing-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.status-neutral {
+  border-color: var(--border);
+  color: var(--muted);
+  background: var(--surface-raised);
+}
+
+.billing-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.billing-select {
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  color: var(--text);
+  background: var(--surface);
+  font: inherit;
+  font-weight: 400;
+}
+
+.billing-row {
+  cursor: pointer;
+}
+
+.billing-row.is-selected td {
+  background: var(--teal-soft);
+}
+
+.billing-link {
+  padding: 0;
+  border: 0;
+  color: var(--teal);
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.billing-amount {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.billing-state {
+  padding: 28px 12px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.billing-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.billing-detail {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.billing-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.billing-detail-head div {
+  display: grid;
+  gap: 2px;
+}
+
+.billing-detail-head small {
+  color: var(--muted);
+}
+
+.billing-summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.billing-summary dt {
+  color: var(--muted);
+}
+
+.billing-summary dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.billing-summary .is-total {
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.billing-actions {
+  display: grid;
+  gap: 10px;
+}
+
+.billing-pay-form {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-raised);
+}
+
+.billing-pay-row {
+  display: flex;
+  gap: 8px;
+}
+
+.billing-pay-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.billing-notice {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid #ccebd9;
+  border-radius: 10px;
+  color: var(--success);
+  background: var(--success-bg);
+  font-size: 13px;
+}
+
+.billing-form-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.billing-form-row > div {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.billing-coverage-form {
+  margin-top: 14px;
+}
+
+.billing-result {
+  display: grid;
+  gap: 4px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.billing-result.is-ok {
+  border-color: #ccebd9;
+  color: var(--success);
+  background: var(--success-bg);
+}
+
+.billing-result.is-refused {
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+  background: var(--danger-bg);
+}
+
+@media (max-width: 1100px) {
+  .billing-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .billing-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .billing-kpi-grid,
+  .billing-form-row {
+    grid-template-columns: 1fr;
+  }
+}

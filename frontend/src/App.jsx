@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './controllers/AuthContext';
 import { ROLES } from './models/auth';
 import { AppShell } from './views/AppShell';
+import { BillingPage } from './views/BillingPage';
 import { DashboardPage } from './views/DashboardPage';
 import { LoginPage } from './views/LoginPage';
 import { ModulePlaceholder } from './views/ModulePlaceholder';
@@ -51,7 +52,11 @@ export default function App() {
               />
               <Route
                 path="/billing"
-                element={<RoleRoute roles={[ROLES.FACTURATION, ROLES.ADMIN]} title="Facturation" />}
+                                element={
+                                  <ProtectedRoute allowedRoles={[ROLES.FACTURATION, ROLES.ADMIN]}>
+                                    <BillingPage />
+                                  </ProtectedRoute>
+                                }
               />
               <Route
                 path="/system"
