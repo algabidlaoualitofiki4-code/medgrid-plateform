@@ -1,4 +1,5 @@
 FROM maven:3.9.9-eclipse-temurin-17-alpine AS build
+RUN apk add --no-cache gcompat libstdc++
 WORKDIR /workspace
 COPY pom.xml .
 COPY contracts ./contracts

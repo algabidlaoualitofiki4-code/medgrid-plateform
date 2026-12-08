@@ -79,6 +79,7 @@ message VitalSign {
   double value = 4;
   string unit = 5;
   google.protobuf.Timestamp measured_at = 6;
+  string device_id = 7;
 }
 
 message IngestSummary {
