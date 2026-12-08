@@ -82,8 +82,10 @@ function dispatchNetworkStatus(status) {
   window.dispatchEvent(new CustomEvent(NETWORK_EVENT, { detail: status }));
 }
 
-function dispatchApiError(problem) {
-  window.dispatchEvent(new CustomEvent(API_ERROR_EVENT, { detail: problem }));
+function dispatchApiError(problem, silent = false) {
+  if (!silent) {
+    window.dispatchEvent(new CustomEvent(API_ERROR_EVENT, { detail: problem }));
+  }
 }
 
 function localProblem(detail, title = 'Service momentanément indisponible') {
@@ -100,6 +102,8 @@ export async function apiFetch(path, options = {}) {
   const {
     skipAuth = false,
     idempotencyKey,
+    responseType,
+    silent = false,
     timeoutMs = API_TIMEOUT_MS,
     ...requestOptions
   } = options;
@@ -116,7 +120,7 @@ export async function apiFetch(path, options = {}) {
         error instanceof Error ? error.message : 'Réponse de démonstration indisponible.',
         'Mode démonstration',
       );
-      dispatchApiError(problem);
+      dispatchApiError(problem, silent);
       throw new ApiError(problem);
     }
   }
@@ -175,7 +179,7 @@ export async function apiFetch(path, options = {}) {
           : 'Le service est injoignable. Vérifiez la connexion puis réessayez.';
         const problem = localProblem(detail);
         dispatchNetworkStatus('offline');
-        dispatchApiError(problem);
+        dispatchApiError(problem, silent);
         throw new ApiError(problem);
       }
       if (retryCount === 0) {
@@ -205,11 +209,14 @@ export async function apiFetch(path, options = {}) {
   const response = await execute(0);
   if (!response.ok) {
     const problem = await parseProblem(response, correlationId);
-    dispatchApiError(problem);
+    dispatchApiError(problem, silent);
     throw new ApiError(problem);
   }
   if (response.status === 204) {
     return undefined;
+  }
+  if (responseType === 'blob') {
+    return response.blob();
   }
   const contentType = response.headers.get('content-type') || '';
   if (contentType.includes('json')) {
