@@ -4,6 +4,7 @@ import { createUser, deleteUser, fetchUsers } from '../controllers/userControlle
 import { ROLES } from '../models/auth';
 import { Icon } from './Icon';
 import { ProblemAlert } from './ProblemAlert';
+import { ConfirmAction } from '../shared/ui/ConfirmAction';
 
 const roleLabels = {
   [ROLES.ADMIN]: 'Administrateur',
@@ -84,12 +85,6 @@ export function SystemPage() {
 
   const removeUser = async (userToDelete) => {
     if (userToDelete.id === currentUser?.id || deletingId) {
-      return;
-    }
-    const confirmed = window.confirm(
-      `Supprimer définitivement le compte de ${userToDelete.fullName} (${userToDelete.username}) ? Cette action est irréversible.`,
-    );
-    if (!confirmed) {
       return;
     }
 
@@ -232,16 +227,19 @@ export function SystemPage() {
                       <span aria-hidden="true" />
                       {user.active ? 'Actif' : 'Désactivé'}
                     </span>
-                    <button
-                      className="icon-button delete-user-button"
-                      type="button"
-                      aria-label={`Supprimer le compte de ${user.fullName}`}
-                      title={user.id === currentUser?.id ? 'Vous ne pouvez pas supprimer votre propre compte' : 'Supprimer ce compte'}
+                    <ConfirmAction
+                      buttonClassName="icon-button delete-user-button"
+                      triggerLabel={`Supprimer le compte de ${user.fullName}`}
+                      triggerTitle={user.id === currentUser?.id ? 'Vous ne pouvez pas supprimer votre propre compte' : 'Supprimer ce compte'}
                       disabled={user.id === currentUser?.id || deletingId !== null}
-                      onClick={() => void removeUser(user)}
+                      busy={deletingId === user.id}
+                      title="Supprimer ce compte ?"
+                      detail={`Le compte de ${user.fullName} (${user.username}) sera supprimé définitivement.`}
+                      confirmLabel="Supprimer le compte"
+                      onConfirm={() => removeUser(user)}
                     >
                       <Icon name="trash" size={16} />
-                    </button>
+                    </ConfirmAction>
                   </div>
                 </article>
               ))}

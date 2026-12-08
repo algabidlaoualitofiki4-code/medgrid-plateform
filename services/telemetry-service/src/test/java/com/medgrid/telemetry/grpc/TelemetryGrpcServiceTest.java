@@ -85,6 +85,7 @@ class TelemetryGrpcServiceTest {
             .setType(com.medgrid.telemetry.v1.VitalType.HEART_RATE)
             .setValue(76)
             .setUnit("bpm")
+            .setDeviceId("SIM-USI-A-01")
             .setMeasuredAt(measuredAt)
             .build());
     input.onNext(
@@ -102,6 +103,7 @@ class TelemetryGrpcServiceTest {
     assertEquals(1, result.getPersistedCount());
     assertEquals(1, result.getRejectedCount());
     assertEquals(1, vitalService.persistedMeasurementCount);
+    assertEquals("SIM-USI-A-01", vitalService.deviceIds.get(0));
     assertTrue(summary.completed);
   }
 
@@ -151,6 +153,7 @@ class TelemetryGrpcServiceTest {
   private static class FakeVitalTelemetryService extends VitalTelemetryService {
 
     private final List<String> requestedBedIds = new ArrayList<>();
+    private final List<String> deviceIds = new ArrayList<>();
     private int persistedMeasurementCount;
 
     private FakeVitalTelemetryService() {
@@ -164,10 +167,12 @@ class TelemetryGrpcServiceTest {
         VitalType type,
         double value,
         String unit,
-        Instant measuredAt) {
+        Instant measuredAt,
+        String deviceId) {
       persistedMeasurementCount++;
+      deviceIds.add(deviceId);
       return new VitalMeasurementDocument(
-          new VitalMetadata(bedId, patientId, type, unit), value, measuredAt);
+          new VitalMetadata(bedId, patientId, type, unit, deviceId), value, measuredAt);
     }
 
     @Override

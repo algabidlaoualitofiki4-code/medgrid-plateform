@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSelectedUnit } from '../../../shared/config/unitScope';
 import {
   getBedSummary,
   getBeds,
@@ -9,6 +10,7 @@ import {
 const REFRESH_INTERVAL_MS = 4_000;
 
 export function useTelemetryDashboard() {
+  const [selectedUnit] = useSelectedUnit();
   const [beds, setBeds] = useState([]);
   const [summary, setSummary] = useState(null);
   const [measurements, setMeasurements] = useState([]);
@@ -16,12 +18,16 @@ export function useTelemetryDashboard() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('TOUS');
   const [severityFilter, setSeverityFilter] = useState('TOUS');
-  const [unitFilter, setUnitFilter] = useState('TOUTES');
+  const [unitFilter, setUnitFilter] = useState(selectedUnit || 'TOUTES');
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
   const [actionPending, setActionPending] = useState(false);
   const [lastUpdatedAt, setLastUpdatedAt] = useState(null);
   const refreshInFlight = useRef(false);
+
+  useEffect(() => {
+    setUnitFilter(selectedUnit || 'TOUTES');
+  }, [selectedUnit]);
 
   const selectedBed = beds.find((bed) => bed.bedId === selectedBedId) || null;
 

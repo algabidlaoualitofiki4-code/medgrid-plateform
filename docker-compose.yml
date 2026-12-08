@@ -4,7 +4,7 @@ services:
     container_name: medgrid-postgres
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-medgrid}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme_pg_secret}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
@@ -22,7 +22,7 @@ services:
     environment:
       PGHOST: postgres
       PGUSER: ${POSTGRES_USER:-medgrid}
-      PGPASSWORD: ${POSTGRES_PASSWORD:-changeme_pg_secret}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       PGDATABASE: postgres
     command:
       - sh
@@ -58,7 +58,7 @@ services:
   redis:
     image: redis:7-alpine
     container_name: medgrid-redis
-    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:-changeme_redis_secret}"]
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD}"]
     networks:
       - backend
     healthcheck:
@@ -68,14 +68,14 @@ services:
       retries: 10
       start_period: 5s
     environment:
-      REDISCLI_AUTH: ${REDIS_PASSWORD:-changeme_redis_secret}
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
 
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
     container_name: medgrid-rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-medgrid}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-changeme_rabbit_secret}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
     networks:
@@ -98,20 +98,20 @@ services:
       SERVER_PORT: 8081
       DB_URL: jdbc:postgresql://postgres:5432/auth_db
       DB_USER: ${POSTGRES_USER:-medgrid}
-      DB_PASSWORD: ${POSTGRES_PASSWORD:-changeme_pg_secret}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       DDL_AUTO: update
       DEMO_USERS_ENABLED: ${DEMO_USERS_ENABLED:-true}
-      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-Algabid@04tofiki}
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:?Set DEMO_USER_PASSWORD}
       JWT_ISSUER: ${JWT_ISSUER:-medgrid-auth-service}
       JWT_PRIVATE_KEY_PEM: ${JWT_PRIVATE_KEY_PEM:-}
       JWT_PUBLIC_KEY_PEM: ${JWT_PUBLIC_KEY_PEM:-}
       SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
       SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_USERNAME: ${SMTP_USERNAME:-algabidlaoualitofiki4@gmail.com}
-      SMTP_PASSWORD: ${SMTP_PASSWORD:-yqdcokxucviydoov}
+      SMTP_USERNAME: ${SMTP_USERNAME:?Set SMTP_USERNAME}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:?Set SMTP_PASSWORD}
       SMTP_AUTH: ${SMTP_AUTH:-true}
       SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
-      SMTP_FROM: ${SMTP_FROM:-algabidlaoualitofiki4@gmail.com}
+      SMTP_FROM: ${SMTP_FROM:?Set SMTP_FROM}
       FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://localhost}
     depends_on:
       postgres:
@@ -139,11 +139,11 @@ services:
       SERVER_PORT: 8082
       DB_URL: jdbc:postgresql://postgres:5432/admission_db
       DB_USER: ${POSTGRES_USER:-medgrid}
-      DB_PASSWORD: ${POSTGRES_PASSWORD:-changeme_pg_secret}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       DDL_AUTO: update
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USERNAME: ${RABBITMQ_USER:-medgrid}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-changeme_rabbit_secret}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
     depends_on:
       postgres:
         condition: service_healthy
@@ -171,11 +171,11 @@ services:
       SERVER_PORT: 8083
       DB_URL: jdbc:postgresql://postgres:5432/planning_db
       DB_USER: ${POSTGRES_USER:-medgrid}
-      DB_PASSWORD: ${POSTGRES_PASSWORD:-changeme_pg_secret}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       DDL_AUTO: update
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USERNAME: ${RABBITMQ_USER:-medgrid}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-changeme_rabbit_secret}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
     depends_on:
       postgres:
         condition: service_healthy
@@ -205,7 +205,7 @@ services:
       MONGO_URI: mongodb://mongodb:27017/telemetry_db
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USERNAME: ${RABBITMQ_USER:-medgrid}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-changeme_rabbit_secret}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
     depends_on:
       mongodb:
         condition: service_healthy
@@ -231,11 +231,11 @@ services:
       SERVER_PORT: 8085
       DB_URL: jdbc:postgresql://postgres:5432/alert_db
       DB_USER: ${POSTGRES_USER:-medgrid}
-      DB_PASSWORD: ${POSTGRES_PASSWORD:-changeme_pg_secret}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       DDL_AUTO: update
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USERNAME: ${RABBITMQ_USER:-medgrid}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-changeme_rabbit_secret}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
     depends_on:
       postgres:
         condition: service_healthy
@@ -263,7 +263,7 @@ services:
       SERVER_PORT: 8086
       DB_URL: jdbc:postgresql://postgres:5432/insurance_db
       DB_USER: ${POSTGRES_USER:-medgrid}
-      DB_PASSWORD: ${POSTGRES_PASSWORD:-changeme_pg_secret}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       DDL_AUTO: update
     depends_on:
       postgres:
@@ -290,11 +290,11 @@ services:
       SERVER_PORT: 8087
       DB_URL: jdbc:postgresql://postgres:5432/billing_db
       DB_USER: ${POSTGRES_USER:-medgrid}
-      DB_PASSWORD: ${POSTGRES_PASSWORD:-changeme_pg_secret}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       DDL_AUTO: update
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USERNAME: ${RABBITMQ_USER:-medgrid}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-changeme_rabbit_secret}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
     depends_on:
       postgres:
         condition: service_healthy
@@ -323,7 +323,7 @@ services:
       MONGO_URI: mongodb://mongodb:27017/audit_db
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USERNAME: ${RABBITMQ_USER:-medgrid}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-changeme_rabbit_secret}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
     depends_on:
       mongodb:
         condition: service_healthy
@@ -347,9 +347,15 @@ services:
     container_name: medgrid-simulator
     environment:
       SERVER_PORT: 8089
+      TELEMETRY_GRPC_HOST: telemetry-service
+      TELEMETRY_GRPC_PORT: 9090
+      TELEMETRY_GRPC_DEADLINE: 5s
+      SIMULATOR_DEFAULT_RATE_PER_SECOND: 200
     depends_on:
       telemetry-service:
         condition: service_healthy
+    ports:
+      - "8089:8089"
     networks:
       - backend
     healthcheck:
@@ -371,7 +377,7 @@ services:
     environment:
       SERVER_PORT: 8080
       REDIS_HOST: redis
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-changeme_redis_secret}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
       JWKS_URI: http://auth-service:8081/.well-known/jwks.json
       JWT_ISSUER: ${JWT_ISSUER:-medgrid-auth-service}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:3000,http://localhost}
@@ -383,10 +389,13 @@ services:
       INSURANCE_SERVICE_URI: http://insurance-service:8086
       BILLING_SERVICE_URI: http://billing-service:8087
       AUDIT_SERVICE_URI: http://audit-service:8088
+      DEVICE_SIMULATOR_SERVICE_URI: http://device-simulator:8089
     depends_on:
       redis:
         condition: service_healthy
       auth-service:
+        condition: service_healthy
+      device-simulator:
         condition: service_healthy
     networks:
       - frontend

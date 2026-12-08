@@ -35,6 +35,17 @@ public class VitalTelemetryService {
       double value,
       String unit,
       Instant measuredAt) {
+    return ingest(bedId, patientId, type, value, unit, measuredAt, null);
+  }
+
+  public VitalMeasurementDocument ingest(
+      String bedId,
+      String patientId,
+      VitalType type,
+      double value,
+      String unit,
+      Instant measuredAt,
+      String deviceId) {
     if (bedId == null || bedId.isBlank()) {
       throw new IllegalArgumentException("bedId is required");
     }
@@ -51,9 +62,12 @@ public class VitalTelemetryService {
       throw new IllegalArgumentException("Measurement timestamp is required");
     }
     String normalizedPatientId = patientId == null || patientId.isBlank() ? "" : patientId.trim();
+    String normalizedDeviceId = deviceId == null || deviceId.isBlank() ? null : deviceId.trim();
     VitalMeasurementDocument measurement =
         new VitalMeasurementDocument(
-            new VitalMetadata(bedId, normalizedPatientId, type, unit.trim()), value, measuredAt);
+            new VitalMetadata(bedId, normalizedPatientId, type, unit.trim(), normalizedDeviceId),
+            value,
+            measuredAt);
     return measurementRepository.save(measurement);
   }
 

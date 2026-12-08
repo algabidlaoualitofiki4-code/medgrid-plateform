@@ -7,7 +7,11 @@ const modules = [
   { label: 'Admissions', path: '/admissions', icon: 'clipboard', group: 'soins', description: 'Parcours patient et accueil', roles: ['ACCUEIL', 'MEDECIN', 'ADMIN'] },
   { label: 'Planning', path: '/planning', icon: 'calendar', group: 'soins', description: 'Organisation des rendez-vous', roles: ['ACCUEIL', 'MEDECIN', 'INFIRMIER', 'ADMIN'] },
   { label: 'Télémétrie', path: '/telemetry', icon: 'activity', group: 'soins', description: 'Surveillance des constantes', roles: ['MEDECIN', 'INFIRMIER', 'ADMIN'] },
+  { label: 'Alertes', path: '/alerts', icon: 'activity', group: 'soins', description: 'Événements cliniques et acquittement', roles: ['MEDECIN', 'INFIRMIER', 'ADMIN'] },
+  { label: 'Simulateur', path: '/simulator', icon: 'settings', group: 'gestion', description: 'Pilotage des dispositifs de test', roles: ['ADMIN'] },
+  { label: 'Couverture', path: '/insurance', icon: 'shield', group: 'gestion', description: 'Vérification de couverture mutuelle', roles: ['FACTURATION', 'ADMIN'] },
   { label: 'Facturation', path: '/billing', icon: 'receipt', group: 'gestion', description: 'Suivi administratif', roles: ['FACTURATION', 'ADMIN'] },
+  { label: 'Audit', path: '/audit', icon: 'clipboard', group: 'gestion', description: 'Traçabilité des accès', roles: ['ADMIN'] },
   { label: 'Système', path: '/system', icon: 'settings', group: 'gestion', description: 'Gestion des comptes MedGrid', roles: ['ADMIN'] },
 ];
 

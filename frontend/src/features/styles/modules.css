@@ -1,0 +1,194 @@
+.grid-span-5 { grid-column: span 5; }
+.grid-span-6 { grid-column: span 6; }
+.grid-span-7 { grid-column: span 7; }
+.grid-span-full { grid-column: 1 / -1; }
+
+.simulator-spaced-actions,
+.simulator-spaced-button {
+  margin-top: var(--space-4);
+}
+
+.simulator-report,
+.coverage-result {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-soft);
+}
+
+.simulator-report > div,
+.coverage-result > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.simulator-report dt,
+.coverage-result dt {
+  color: var(--color-text-secondary);
+}
+
+.simulator-report dd,
+.coverage-result dd {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.clinical-inline-error {
+  margin: var(--space-3) 0 0;
+  color: var(--color-danger);
+}
+
+.patient-results {
+  display: grid;
+  gap: var(--space-2);
+  max-height: 18rem;
+  overflow: auto;
+  margin-top: var(--space-4);
+}
+
+.patient-result {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  background: var(--color-surface);
+  text-align: left;
+}
+
+.patient-result:hover,
+.patient-result.is-selected {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.patient-result > span:first-child {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.patient-result strong {
+  color: var(--color-text);
+}
+
+.patient-result small,
+.admission-id,
+.invoice-patient,
+.alert-patient {
+  display: block;
+  overflow-wrap: anywhere;
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+}
+
+.admission-insurance-form,
+.doctor-form,
+.slot-form {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.doctor-form h3,
+.slot-form h3 {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--font-size-md);
+}
+
+.appointment-detail {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-soft);
+}
+
+.appointment-detail .clinical-form-row > span {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.appointment-detail small {
+  color: var(--color-text-muted);
+}
+
+.appointment-detail strong {
+  overflow-wrap: anywhere;
+  color: var(--color-text);
+}
+
+.billing-actions,
+.billing-payment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.billing-payment input {
+  width: 7rem;
+  min-height: 2.5rem;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  background: var(--color-surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.audit-pagination {
+  justify-content: center;
+  margin-top: var(--space-4);
+  color: var(--color-text-secondary);
+}
+
+.contract-note {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--color-info);
+  color: var(--color-text-secondary);
+  background: var(--color-info-soft);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+.topbar-actions .network-indicator {
+  color: var(--color-text-secondary);
+}
+
+.topbar-actions .unit-selector {
+  max-width: 9rem;
+}
+
+@media (max-width: 760px) {
+  .patient-result {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .billing-actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .billing-payment {
+    align-items: flex-start;
+  }
+}

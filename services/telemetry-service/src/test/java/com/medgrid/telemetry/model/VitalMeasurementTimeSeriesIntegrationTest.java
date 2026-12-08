@@ -37,7 +37,10 @@ class VitalMeasurementTimeSeriesIntegrationTest {
       Instant measuredAt = Instant.parse("2026-01-02T03:04:05Z");
       VitalMeasurementDocument measurement =
           new VitalMeasurementDocument(
-              new VitalMetadata("USI-A-01", "PAT-TEST", VitalType.SPO2, "%"), 98.0, measuredAt);
+              new VitalMetadata(
+                  "USI-A-01", "PAT-TEST", VitalType.SPO2, "%", "SIM-USI-A-01"),
+              98.0,
+              measuredAt);
       operations.insert(measurement);
 
       assertTrue(operations.collectionExists("vital_measurements"));
@@ -47,6 +50,7 @@ class VitalMeasurementTimeSeriesIntegrationTest {
       assertEquals("PAT-TEST", stored.getMetadata().patientId());
       assertEquals(VitalType.SPO2, stored.getMetadata().vitalType());
       assertEquals("%", stored.getMetadata().unit());
+      assertEquals("SIM-USI-A-01", stored.getMetadata().deviceId());
       assertEquals(98.0, stored.getValue());
     }
   }

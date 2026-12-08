@@ -21,7 +21,10 @@ public class VitalMeasurementDocument {
 
   public VitalMeasurementDocument(
       VitalMetadata metadata, VitalType type, double value, String unit, Instant measuredAt) {
-    this(new VitalMetadata(metadata.bedId(), metadata.patientId(), type, unit), value, measuredAt);
+    this(
+        new VitalMetadata(metadata.bedId(), metadata.patientId(), type, unit, metadata.deviceId()),
+        value,
+        measuredAt);
   }
 
   public VitalMeasurementDocument(VitalMetadata metadata, double value, Instant measuredAt) {
@@ -54,10 +57,15 @@ public class VitalMeasurementDocument {
     return measuredAt;
   }
 
-  public record VitalMetadata(String bedId, String patientId, VitalType vitalType, String unit) {
+  public record VitalMetadata(
+      String bedId, String patientId, VitalType vitalType, String unit, String deviceId) {
+
+    public VitalMetadata(String bedId, String patientId, VitalType vitalType, String unit) {
+      this(bedId, patientId, vitalType, unit, null);
+    }
 
     public VitalMetadata(String bedId, String patientId, String legacyUnitId) {
-      this(bedId, patientId, null, legacyUnitId);
+      this(bedId, patientId, null, legacyUnitId, null);
     }
 
     public String unitId() {

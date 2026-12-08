@@ -182,7 +182,8 @@ public class TelemetryGrpcService extends TelemetryServiceGrpc.TelemetryServiceI
               measurement.getType(),
               measurement.getValue(),
               measurement.getUnit(),
-              measurement.getMeasuredAt());
+              measurement.getMeasuredAt(),
+              measurement.getMetadata().deviceId());
           persisted++;
         } catch (IllegalArgumentException exception) {
           rejected++;

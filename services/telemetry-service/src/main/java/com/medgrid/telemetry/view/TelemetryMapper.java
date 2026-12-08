@@ -69,6 +69,7 @@ public class TelemetryMapper {
         .setValue(measurement.getValue())
         .setUnit(measurement.getUnit())
         .setMeasuredAt(toProtoTimestamp(measurement.getMeasuredAt()))
+        .setDeviceId(metadata.deviceId() == null ? "" : metadata.deviceId())
         .build();
   }
 
@@ -80,7 +81,9 @@ public class TelemetryMapper {
         new VitalMetadata(
             vitalSign.getBedId(),
             vitalSign.getPatientId().isBlank() ? null : vitalSign.getPatientId(),
-            null),
+            null,
+            vitalSign.getUnit(),
+            vitalSign.getDeviceId().isBlank() ? null : vitalSign.getDeviceId()),
         fromProto(vitalSign.getType()),
         vitalSign.getValue(),
         vitalSign.getUnit(),
