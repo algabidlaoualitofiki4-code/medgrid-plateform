@@ -4,6 +4,7 @@ import { AuthProvider } from './controllers/AuthContext';
 import { ROLES } from './models/auth';
 import { AppErrorBoundary } from './shared/ui/AppErrorBoundary';
 import { AppShell } from './views/AppShell';
+import { BillingPage } from './views/BillingPage';
 import { DashboardPage } from './views/DashboardPage';
 import { LoginPage } from './views/LoginPage';
 import { PasswordResetPage } from './views/PasswordResetPage';
@@ -15,7 +16,6 @@ const TelemetryPage = lazy(() => import('./features/telemetry/view/TelemetryPage
 const AlertsPage = lazy(() => import('./features/alerts/view/AlertsPage').then((module) => ({ default: module.AlertsPage })));
 const SimulatorPage = lazy(() => import('./features/simulator/view/SimulatorPage').then((module) => ({ default: module.SimulatorPage })));
 const InsurancePage = lazy(() => import('./features/insurance/view/InsurancePage').then((module) => ({ default: module.InsurancePage })));
-const BillingPage = lazy(() => import('./features/billing/view/BillingPage').then((module) => ({ default: module.BillingPage })));
 const AuditPage = lazy(() => import('./features/audit/view/AuditPage').then((module) => ({ default: module.AuditPage })));
 
 function PageFallback() {
@@ -61,7 +61,11 @@ export default function App() {
               <Route path="/insurance" element={<PageRoute roles={[ROLES.FACTURATION, ROLES.ADMIN]}><InsurancePage /></PageRoute>} />
               <Route
                 path="/billing"
-                element={<PageRoute roles={[ROLES.FACTURATION, ROLES.ADMIN]}><BillingPage /></PageRoute>}
+                element={
+                  <ProtectedRoute allowedRoles={[ROLES.FACTURATION, ROLES.ADMIN]}>
+                    <BillingPage />
+                  </ProtectedRoute>
+                }
               />
               <Route path="/audit" element={<PageRoute roles={[ROLES.ADMIN]}><AuditPage /></PageRoute>} />
               <Route
