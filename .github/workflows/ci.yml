@@ -62,6 +62,10 @@ jobs:
       POSTGRES_PASSWORD: ci-postgres-password
       REDIS_PASSWORD: ci-redis-password
       RABBITMQ_PASSWORD: ci-rabbitmq-password
+      DEMO_USER_PASSWORD: ci-demo-user-password
+      SMTP_USERNAME: ci-smtp-user
+      SMTP_PASSWORD: ci-smtp-password
+      SMTP_FROM: ci@medgrid.local
     steps:
       - uses: actions/checkout@v4
       - run: docker compose config -q
