@@ -8,6 +8,7 @@ import { ModulePlaceholder } from './views/ModulePlaceholder';
 import { PasswordResetPage } from './views/PasswordResetPage';
 import { ProtectedRoute } from './views/ProtectedRoute';
 import { SystemPage } from './views/SystemPage';
+import { AlertBanner } from './views/AlertBanner';
 
 function RoleRoute({ roles, title }) {
   return (
@@ -43,12 +44,16 @@ export default function App() {
                   />
                 }
               />
+
               <Route
                 path="/telemetry"
                 element={
-                  <RoleRoute roles={[ROLES.MEDECIN, ROLES.INFIRMIER, ROLES.ADMIN]} title="Télémétrie" />
+                  <ProtectedRoute allowedRoles={[ROLES.MEDECIN, ROLES.INFIRMIER, ROLES.ADMIN]}>
+                    <AlertBanner />
+                  </ProtectedRoute>
                 }
               />
+              
               <Route
                 path="/billing"
                 element={<RoleRoute roles={[ROLES.FACTURATION, ROLES.ADMIN]} title="Facturation" />}
