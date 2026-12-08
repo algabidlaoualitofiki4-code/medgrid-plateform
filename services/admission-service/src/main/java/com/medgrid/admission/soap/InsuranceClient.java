@@ -13,13 +13,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.ws.client.core.WebServiceTemplate;
 import org.springframework.ws.transport.http.HttpUrlConnectionMessageSender;
 
-/**
- * SOAP client to insurance-service (Member 4).
- *
- * <p>Wrapped with Resilience4j CircuitBreaker -> Retry -> Bulkhead named "insurance" plus HTTP
- * connect/read timeouts. When the circuit is open, bulkhead is saturated, or the call fails, the
- * fallback returns PENDING -> HTTP 202 + EN_ATTENTE_MUTUELLE.
- */
+// ⚠️ ATTENTION : Les imports ci-dessous vont peut-être apparaître en rouge.
+// On réglera ça juste après.
+import com.medgrid.insurance.v1.RequestPreApprovalRequest;
+import com.medgrid.insurance.v1.RequestPreApprovalResponse;
+
 @Component
 public class InsuranceClient {
 
@@ -29,13 +27,16 @@ public class InsuranceClient {
   private final String defaultUri;
 
   public InsuranceClient(
-      @Value("${insurance.service.default-uri:http://localhost:8084/ws/insurance}")
+          @Value("${insurance.service.default-uri:http://localhost:8084/ws/insurance}")
           String defaultUri,
-      @Value("${medgrid.resilience.insurance-connect-timeout-ms:3000}") long connectTimeoutMs,
-      @Value("${medgrid.resilience.insurance-read-timeout-ms:4000}") long readTimeoutMs) {
+          @Value("${medgrid.resilience.insurance-connect-timeout-ms:3000}") long connectTimeoutMs,
+          @Value("${medgrid.resilience.insurance-read-timeout-ms:4000}") long readTimeoutMs) {
     this.defaultUri = defaultUri;
     Jaxb2Marshaller marshaller = new Jaxb2Marshaller();
-    marshaller.setClassesToBeBound(InsuranceCheckRequest.class, InsuranceCheckResponse.class);
+
+    // On remplace les anciens placeholders par les vraies classes du XSD
+    marshaller.setClassesToBeBound(RequestPreApprovalRequest.class, RequestPreApprovalResponse.class);
+
     try {
       marshaller.afterPropertiesSet();
     } catch (Exception e) {
@@ -51,40 +52,41 @@ public class InsuranceClient {
   }
 
   /**
-   * Verifies insurance coverage for an admission. Falls back to PENDING when the insurance service
-   * is unavailable (circuit open / bulkhead full / timeout / network error).
+   * Appelle l'opération RequestPreApproval de l'assurance.
    */
-  @CircuitBreaker(name = "insurance", fallbackMethod = "fallbackCheck")
+  @CircuitBreaker(name = "insurance", fallbackMethod = "fallbackPreApproval")
   @Retry(name = "insurance")
   @Bulkhead(name = "insurance")
-  public InsuranceCheckResponse checkCoverage(InsuranceCheckRequest request) {
+  public RequestPreApprovalResponse requestPreApproval(RequestPreApprovalRequest request) {
     log.info(
-        "Calling insurance-service SOAP at {} for admission {}",
-        defaultUri,
-        request.getAdmissionId());
+            "Calling insurance-service SOAP RequestPreApproval at {} for insuredNumber {}",
+            defaultUri,
+            request.getInsuredNumber());
+
     Object result = webServiceTemplate.marshalSendAndReceive(request);
-    if (result instanceof InsuranceCheckResponse resp) {
+
+    if (result instanceof RequestPreApprovalResponse resp) {
       return resp;
     }
     throw new IllegalStateException(
-        "Unexpected SOAP response type: " + (result == null ? "null" : result.getClass()));
+            "Unexpected SOAP response type: " + (result == null ? "null" : result.getClass()));
   }
 
   /**
-   * Fallback: insurance service unavailable. Returns PENDING so the saga keeps the admission in
-   * EN_ATTENTE_MUTUELLE and answers HTTP 202.
+   * Fallback : si l'assurance est injoignable, on renvoie une réponse vide (sans claimNumber).
    */
   @SuppressWarnings("unused")
-  private InsuranceCheckResponse fallbackCheck(InsuranceCheckRequest request, Throwable t) {
+  private RequestPreApprovalResponse fallbackPreApproval(RequestPreApprovalRequest request, Throwable t) {
     log.warn(
-        "Insurance service unavailable for admission {}: {} — returning PENDING (degraded).",
-        request.getAdmissionId(),
-        t.toString());
-    InsuranceCheckResponse r = new InsuranceCheckResponse();
-    r.setAdmissionId(request.getAdmissionId());
-    r.setStatus("PENDING");
-    r.setMessage(
-        "Insurance service unavailable: " + t.getClass().getSimpleName() + " at " + Instant.now());
+            "Insurance service unavailable for insuredNumber {}: {} — returning fallback.",
+            request.getInsuredNumber(),
+            t.toString());
+
+    RequestPreApprovalResponse r = new RequestPreApprovalResponse();
+    // On ne peut pas générer de claimNumber, on le laisse null
+    r.setClaimNumber(null);
+    // On met un montant couvert à 0 par défaut en cas d'erreur
+    r.setCoveredAmount(java.math.BigDecimal.ZERO);
     return r;
   }
 }

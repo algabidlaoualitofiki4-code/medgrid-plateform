@@ -22,6 +22,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -36,7 +37,7 @@ public class DeviceSimulationEngine {
   private final SimulatorProperties properties;
   private final ScheduledExecutorService scheduler;
   private final AtomicReference<SimulationState> state =
-      new AtomicReference<>(SimulationState.STOPPED);
+          new AtomicReference<>(SimulationState.STOPPED);
   private final AtomicBoolean emissionInProgress = new AtomicBoolean();
   private final AtomicLong generatedCount = new AtomicLong();
   private final AtomicLong sentCount = new AtomicLong();
@@ -58,31 +59,32 @@ public class DeviceSimulationEngine {
   private ScheduledFuture<?> emissionTask;
   private ScheduledFuture<?> stopTask;
 
+  @Autowired
   public DeviceSimulationEngine(
-      DeviceCatalog catalog,
-      VitalSampleGenerator generator,
-      VitalStreamer streamer,
-      SimulatorProperties properties) {
+          DeviceCatalog catalog,
+          VitalSampleGenerator generator,
+          VitalStreamer streamer,
+          SimulatorProperties properties) {
     this(
-        catalog,
-        generator,
-        streamer,
-        properties,
-        java.util.concurrent.Executors.newScheduledThreadPool(
-            2,
-            runnable -> {
-              Thread thread = new Thread(runnable, "device-simulation");
-              thread.setDaemon(true);
-              return thread;
-            }));
+            catalog,
+            generator,
+            streamer,
+            properties,
+            java.util.concurrent.Executors.newScheduledThreadPool(
+                    2,
+                    runnable -> {
+                      Thread thread = new Thread(runnable, "device-simulation");
+                      thread.setDaemon(true);
+                      return thread;
+                    }));
   }
 
   DeviceSimulationEngine(
-      DeviceCatalog catalog,
-      VitalSampleGenerator generator,
-      VitalStreamer streamer,
-      SimulatorProperties properties,
-      ScheduledExecutorService scheduler) {
+          DeviceCatalog catalog,
+          VitalSampleGenerator generator,
+          VitalStreamer streamer,
+          SimulatorProperties properties,
+          ScheduledExecutorService scheduler) {
     this.catalog = catalog;
     this.generator = generator;
     this.streamer = streamer;
@@ -94,11 +96,11 @@ public class DeviceSimulationEngine {
   }
 
   public synchronized SimulationSnapshot start(
-      Collection<String> bedIds,
-      Collection<String> unitIds,
-      DeviceProfile profile,
-      Integer requestedRate,
-      Integer requestedDuration) {
+          Collection<String> bedIds,
+          Collection<String> unitIds,
+          DeviceProfile profile,
+          Integer requestedRate,
+          Integer requestedDuration) {
     if (emissionInProgress.get()) {
       throw new SimulationConflictException("The previous ingestion batch is still completing");
     }
@@ -107,7 +109,7 @@ public class DeviceSimulationEngine {
     }
     int resolvedRate = requestedRate == null ? properties.getDefaultRatePerSecond() : requestedRate;
     int resolvedDuration =
-        requestedDuration == null ? properties.getDefaultDurationSeconds() : requestedDuration;
+            requestedDuration == null ? properties.getDefaultDurationSeconds() : requestedDuration;
     validateRate(resolvedRate);
     validateDuration(resolvedDuration);
     List<SimulatedDevice> devices = catalog.select(bedIds, unitIds);
@@ -159,7 +161,7 @@ public class DeviceSimulationEngine {
   }
 
   public synchronized IngestResult burst(
-      int count, Collection<String> bedIds, Collection<String> unitIds, DeviceProfile profile) {
+          int count, Collection<String> bedIds, Collection<String> unitIds, DeviceProfile profile) {
     if (!emissionInProgress.compareAndSet(false, true)) {
       throw new SimulationConflictException("A telemetry ingestion batch is already in progress");
     }
@@ -171,7 +173,7 @@ public class DeviceSimulationEngine {
   }
 
   private IngestResult sendBurst(
-      int count, Collection<String> bedIds, Collection<String> unitIds, DeviceProfile profile) {
+          int count, Collection<String> bedIds, Collection<String> unitIds, DeviceProfile profile) {
     validateRate(count);
     List<SimulatedDevice> devices = catalog.select(bedIds, unitIds);
     if (profile != null) {
@@ -189,19 +191,19 @@ public class DeviceSimulationEngine {
 
   public SimulationSnapshot snapshot() {
     return new SimulationSnapshot(
-        state.get(),
-        ratePerSecond,
-        durationSeconds,
-        selectedDevices.size(),
-        (int) selectedDevices.stream().filter(SimulatedDevice::isConnected).count(),
-        generatedCount.get(),
-        sentCount.get(),
-        persistedCount.get(),
-        rejectedCount.get(),
-        failedBatches.get(),
-        startedAt,
-        lastBatchAt,
-        lastError);
+            state.get(),
+            ratePerSecond,
+            durationSeconds,
+            selectedDevices.size(),
+            (int) selectedDevices.stream().filter(SimulatedDevice::isConnected).count(),
+            generatedCount.get(),
+            sentCount.get(),
+            persistedCount.get(),
+            rejectedCount.get(),
+            failedBatches.get(),
+            startedAt,
+            lastBatchAt,
+            lastError);
   }
 
   public List<DeviceSnapshot> devices(Collection<String> bedIds, Collection<String> unitIds) {
@@ -216,7 +218,7 @@ public class DeviceSimulationEngine {
 
   private synchronized void scheduleTasks(int duration) {
     emissionTask =
-        scheduler.scheduleAtFixedRate(this::emitPeriodSafely, 0, 100, TimeUnit.MILLISECONDS);
+            scheduler.scheduleAtFixedRate(this::emitPeriodSafely, 0, 100, TimeUnit.MILLISECONDS);
     stopTask = scheduler.schedule(this::finishRun, duration, TimeUnit.SECONDS);
   }
 
@@ -283,7 +285,7 @@ public class DeviceSimulationEngine {
       return List.of();
     }
     List<SimulatedDevice> connected =
-        devices.stream().filter(SimulatedDevice::isConnected).toList();
+            devices.stream().filter(SimulatedDevice::isConnected).toList();
     if (connected.isEmpty()) {
       return List.of();
     }
@@ -306,9 +308,9 @@ public class DeviceSimulationEngine {
     lastBatchAt = Instant.now();
     if (result.sentCount() > 0) {
       var sentByDevice =
-          samples.stream()
-              .limit(result.sentCount())
-              .collect(Collectors.groupingBy(VitalSample::deviceId, Collectors.counting()));
+              samples.stream()
+                      .limit(result.sentCount())
+                      .collect(Collectors.groupingBy(VitalSample::deviceId, Collectors.counting()));
       sentByDevice.forEach((deviceId, count) -> catalog.getByDeviceId(deviceId).addSent(count));
     }
     if (!result.succeeded()) {
@@ -344,28 +346,28 @@ public class DeviceSimulationEngine {
 
   private DeviceSnapshot snapshot(SimulatedDevice device) {
     return new DeviceSnapshot(
-        device.getDeviceId(),
-        device.getBedId(),
-        device.getUnitId(),
-        device.getPatientId(),
-        device.getProfile(),
-        device.isConnected(),
-        device.getGeneratedCount(),
-        device.getSentCount(),
-        device.getLastSeenAt());
+            device.getDeviceId(),
+            device.getBedId(),
+            device.getUnitId(),
+            device.getPatientId(),
+            device.getProfile(),
+            device.isConnected(),
+            device.getGeneratedCount(),
+            device.getSentCount(),
+            device.getLastSeenAt());
   }
 
   private void validateRate(int rate) {
     if (rate < 1 || rate > properties.getMaxRatePerSecond()) {
       throw new IllegalArgumentException(
-          "ratePerSecond must be between 1 and %d".formatted(properties.getMaxRatePerSecond()));
+              "ratePerSecond must be between 1 and %d".formatted(properties.getMaxRatePerSecond()));
     }
   }
 
   private void validateDuration(int duration) {
     if (duration < 1 || duration > properties.getMaxDurationSeconds()) {
       throw new IllegalArgumentException(
-          "durationSeconds must be between 1 and %d".formatted(properties.getMaxDurationSeconds()));
+              "durationSeconds must be between 1 and %d".formatted(properties.getMaxDurationSeconds()));
     }
   }
 

@@ -55,6 +55,12 @@ public class Admission {
   @Column(length = 500)
   private String insuranceMessage;
 
+  @Column(name = "claim_number", length = 100)
+  private String claimNumber;
+
+  @Column(name = "closed_at")
+  private Instant closedAt;
+
   @CreationTimestamp
   @Column(nullable = false, updatable = false)
   private Instant createdAt;
@@ -189,5 +195,20 @@ public class Admission {
 
   public void setUpdatedAt(Instant updatedAt) {
     this.updatedAt = updatedAt;
+  }
+
+  public String getClaimNumber() {
+    return claimNumber;
+  }
+
+  public void setClaimNumber(String claimNumber) {
+    this.claimNumber = claimNumber;
+  }
+  public Instant getClosedAt() {
+    return closedAt;
+  }
+
+  public void setClosedAt(Instant closedAt) {
+    this.closedAt = closedAt;
   }
 }

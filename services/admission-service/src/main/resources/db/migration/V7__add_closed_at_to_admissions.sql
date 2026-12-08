@@ -1,0 +1,1 @@
+ALTER TABLE admissions ADD COLUMN closed_at TIMESTAMP;

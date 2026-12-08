@@ -112,6 +112,7 @@ services:
       SMTP_AUTH: ${SMTP_AUTH:-true}
       SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
       SMTP_FROM: ${SMTP_FROM:?Set SMTP_FROM}
+      MANAGEMENT_HEALTH_MAIL_ENABLED: "false"
       FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://localhost}
     depends_on:
       postgres:
@@ -373,7 +374,7 @@ services:
         SERVICE_NAME: medgrid-gateway
     container_name: medgrid-gateway
     ports:
-      - "8080:8080"
+      - "18080:8080"
     environment:
       SERVER_PORT: 8080
       REDIS_HOST: redis

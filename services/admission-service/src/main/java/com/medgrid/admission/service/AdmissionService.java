@@ -1,11 +1,13 @@
 package com.medgrid.admission.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.medgrid.admission.domain.Admission;
 import com.medgrid.admission.domain.AdmissionStatus;
 import com.medgrid.admission.domain.MutualStatus;
 import com.medgrid.admission.domain.Patient;
 import com.medgrid.admission.dto.AdmissionCreateRequest;
 import com.medgrid.admission.dto.AdmissionDTO;
+import com.medgrid.admission.dto.CloseAdmissionRequest;
 import com.medgrid.admission.dto.ConfirmAdmissionRequest;
 import com.medgrid.admission.dto.ReserveBedRequest;
 import com.medgrid.admission.exception.PatientNotFoundException;
@@ -18,8 +20,15 @@ import com.medgrid.admission.outbox.OutboxEventRepository;
 import com.medgrid.admission.outbox.OutboxPublisher;
 import com.medgrid.admission.repository.AdmissionRepository;
 import com.medgrid.admission.repository.PatientRepository;
+import com.medgrid.admission.soap.InsuranceClient;
+import com.medgrid.insurance.v1.RequestPreApprovalRequest;
+import com.medgrid.insurance.v1.RequestPreApprovalResponse;
+
+import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
@@ -35,40 +44,46 @@ public class AdmissionService {
   private final TelemetryGrpcClient telemetryClient;
   private final OutboxEventRepository outboxRepository;
   private final OutboxPublisher outboxPublisher;
+  private final InsuranceClient insuranceClient;
+  private final ObjectMapper objectMapper; // <-- Ajouté pour sérialiser le JSON
 
   public AdmissionService(
-      AdmissionRepository admissionRepository,
-      PatientRepository patientRepository,
-      PatientMapper patientMapper,
-      TelemetryGrpcClient telemetryClient,
-      OutboxEventRepository outboxRepository,
-      OutboxPublisher outboxPublisher) {
+          AdmissionRepository admissionRepository,
+          PatientRepository patientRepository,
+          PatientMapper patientMapper,
+          TelemetryGrpcClient telemetryClient,
+          OutboxEventRepository outboxRepository,
+          OutboxPublisher outboxPublisher,
+          InsuranceClient insuranceClient,
+          ObjectMapper objectMapper) { // <-- Ajouté
     this.admissionRepository = admissionRepository;
     this.patientRepository = patientRepository;
     this.patientMapper = patientMapper;
     this.telemetryClient = telemetryClient;
     this.outboxRepository = outboxRepository;
     this.outboxPublisher = outboxPublisher;
+    this.insuranceClient = insuranceClient;
+    this.objectMapper = objectMapper;
   }
 
   public AdmissionDTO getAdmissionById(UUID id) {
     Admission a =
-        admissionRepository.findById(id).orElseThrow(() -> new PatientNotFoundException(id));
+            admissionRepository.findById(id).orElseThrow(() -> new PatientNotFoundException(id));
     return toDTO(a);
   }
 
   public List<AdmissionDTO> getAdmissionsByPatient(UUID patientId) {
     return admissionRepository.findByPatientId(patientId).stream()
-        .map(this::toDTO)
-        .collect(Collectors.toList());
+            .map(this::toDTO)
+            .collect(Collectors.toList());
   }
 
   @Transactional
   public AdmissionDTO startAdmission(AdmissionCreateRequest req) {
     Patient patient =
-        patientRepository
-            .findById(req.patientId())
-            .orElseThrow(() -> new PatientNotFoundException(req.patientId()));
+            patientRepository
+                    .findById(req.patientId())
+                    .orElseThrow(() -> new PatientNotFoundException(req.patientId()));
     Admission admission = new Admission(patient, req.ward(), req.notes());
     admission.setStatus(AdmissionStatus.EN_COURS);
     Admission saved = admissionRepository.save(admission);
@@ -79,9 +94,9 @@ public class AdmissionService {
   @Transactional
   public ReserveBedResult reserveBed(UUID admissionId, ReserveBedRequest req) {
     Admission admission =
-        admissionRepository
-            .findById(admissionId)
-            .orElseThrow(() -> new PatientNotFoundException(admissionId));
+            admissionRepository
+                    .findById(admissionId)
+                    .orElseThrow(() -> new PatientNotFoundException(admissionId));
 
     ReserveBedResponse resp = telemetryClient.reserveBed(admissionId.toString(), req.ward());
 
@@ -106,17 +121,9 @@ public class AdmissionService {
     }
   }
 
-  /**
-   * Saga step 3: confirm an admission with mutual insurance validation.
-   *
-   * <p>On REJETE: triggers compensation (release the reserved bed via gRPC) and writes both an
-   * "admission.rejected" and an "admission.bed_released" outbox event in the SAME transaction. The
-   * outbox relay publishes them to RabbitMQ asynchronously.
-   */
   @Transactional
   public AdmissionResult confirmAdmission(
-      UUID admissionId, ConfirmAdmissionRequest req, String idempotencyKey) {
-    // 1) Idempotency replay
+          UUID admissionId, ConfirmAdmissionRequest req, String idempotencyKey) {
     if (idempotencyKey != null && !idempotencyKey.isBlank()) {
       Admission existing = admissionRepository.findByIdempotencyKey(idempotencyKey).orElse(null);
       if (existing != null) {
@@ -125,9 +132,9 @@ public class AdmissionService {
     }
 
     Admission admission =
-        admissionRepository
-            .findById(admissionId)
-            .orElseThrow(() -> new PatientNotFoundException(admissionId));
+            admissionRepository
+                    .findById(admissionId)
+                    .orElseThrow(() -> new PatientNotFoundException(admissionId));
 
     admission.setMutualNumber(req.mutualNumber());
     admission.setMutualCode(req.mutualCode());
@@ -135,18 +142,21 @@ public class AdmissionService {
       admission.setIdempotencyKey(idempotencyKey);
     }
 
-    // 2) Call insurance SOAP (circuit breaker + fallback)
-    com.medgrid.admission.soap.InsuranceCheckRequest soap =
-        new com.medgrid.admission.soap.InsuranceCheckRequest(
-            admissionId.toString(), req.mutualNumber(), req.mutualCode());
-    com.medgrid.admission.soap.InsuranceCheckResponse resp =
-        com.medgrid.admission.soap.InsuranceClientRef.check(insuranceBean(), soap);
-    MutualStatus mutualStatus = mapStatus(resp.getStatus());
-    admission.setMutualStatus(mutualStatus);
-    admission.setInsuranceCheckedAt(Instant.now());
-    admission.setInsuranceMessage(resp.getMessage());
+    // Appel SOAP réel (RequestPreApproval)
+    RequestPreApprovalRequest soapReq = new RequestPreApprovalRequest();
+    soapReq.setInsuredNumber(req.mutualNumber());
+    soapReq.setActCode("ADMISSION");
+    soapReq.setEstimatedAmount(BigDecimal.ZERO);
 
-    // 3) Translate + compensation + outbox
+    RequestPreApprovalResponse resp = insuranceClient.requestPreApproval(soapReq);
+
+    admission.setClaimNumber(resp.getClaimNumber());
+    admission.setInsuranceCheckedAt(Instant.now());
+
+    MutualStatus mutualStatus = (resp.getClaimNumber() != null) ? MutualStatus.COVERED : MutualStatus.NOT_COVERED;
+    admission.setMutualStatus(mutualStatus);
+    admission.setInsuranceMessage("Pre-approval OK. Covered amount: " + resp.getCoveredAmount());
+
     switch (mutualStatus) {
       case COVERED -> {
         admission.setStatus(AdmissionStatus.ADMIS);
@@ -171,21 +181,52 @@ public class AdmissionService {
     }
   }
 
-  /**
-   * Compensation: release the reserved bed. Only fires if a bed was actually reserved (status was
-   * LIT_RESERVE with a non-null bedNumber). The gRPC call has its own circuit breaker; if telemetry
-   * is down, the fallback returns degraded=true and we still write a "bed_released" outbox event so
-   * a downstream relay/member can reconcile later.
-   */
+  // =========================================================================
+  // NOUVELLE MÉTHODE : CLÔTURE DE L'ADMISSION
+  // =========================================================================
+  @Transactional
+  public AdmissionDTO closeAdmission(UUID admissionId, CloseAdmissionRequest req) {
+    Admission admission =
+            admissionRepository
+                    .findById(admissionId)
+                    .orElseThrow(() -> new PatientNotFoundException(admissionId));
+
+    // Si déjà clôturée, on ne fait rien
+    if (admission.getStatus() == AdmissionStatus.CLOTUREE) {
+      return toDTO(admission);
+    }
+
+    admission.setStatus(AdmissionStatus.CLOTUREE);
+    admission.setClosedAt(Instant.now());
+    Admission saved = admissionRepository.save(admission);
+
+    // Préparation du JSON pour Billing-Service (Option B)
+    Map<String, Object> payloadMap = new HashMap<>();
+    payloadMap.put("admissionId", saved.getId());
+    payloadMap.put("patientId", saved.getPatient().getId());
+    payloadMap.put("ward", saved.getWard());
+    payloadMap.put("admittedAt", saved.getCreatedAt());
+    payloadMap.put("closedAt", saved.getClosedAt());
+    payloadMap.put("acts", req.acts());
+
+    try {
+      String payloadJson = objectMapper.writeValueAsString(payloadMap);
+      outboxRepository.save(new OutboxEvent(saved.getId(), "Admission", AdmissionEventType.ADMISSION_CLOTUREE, payloadJson));
+    } catch (Exception e) {
+      throw new RuntimeException("Failed to serialize outbox payload", e);
+    }
+
+    return toDTO(saved);
+  }
+  // =========================================================================
+
   private void compensateBedRelease(Admission admission, String reason) {
     if (admission.getBedNumber() == null || admission.getBedNumber().isBlank()) {
-      return; // nothing to release (degraded step 2)
+      return;
     }
     ReleaseBedResponse resp =
-        telemetryClient.releaseBed(admission.getId().toString(), admission.getBedNumber(), reason);
+            telemetryClient.releaseBed(admission.getId().toString(), admission.getBedNumber(), reason);
     logRelease(resp, admission.getId());
-    // Clear local bed state regardless — the outbox event carries the
-    // previous bedNumber so downstream consumers know what to free.
     admission.setBedNumber(null);
     admission.setBedReservedAt(null);
     saveOutbox(admission, AdmissionEventType.BED_RELEASED);
@@ -197,54 +238,31 @@ public class AdmissionService {
     }
   }
 
-  /** Writes an outbox row in the CURRENT transaction (atomic with admission save). */
   private void saveOutbox(Admission admission, String eventType) {
     String payload = outboxPublisher.toJson(admission, eventType);
     outboxRepository.save(new OutboxEvent(admission.getId(), "Admission", eventType, payload));
   }
 
-  private MutualStatus mapStatus(String raw) {
-    if (raw == null) {
-      return MutualStatus.PENDING;
-    }
-    return switch (raw.trim().toUpperCase()) {
-      case "COVERED" -> MutualStatus.COVERED;
-      case "NOT_COVERED", "REJECTED" -> MutualStatus.NOT_COVERED;
-      case "UNAVAILABLE" -> MutualStatus.UNAVAILABLE;
-      default -> MutualStatus.PENDING;
-    };
-  }
-
   private AdmissionDTO toDTO(Admission a) {
     return new AdmissionDTO(
-        a.getId(),
-        a.getPatient().getId(),
-        a.getPatient().getFirstName(),
-        a.getPatient().getLastName(),
-        a.getStatus(),
-        a.getWard(),
-        a.getBedNumber(),
-        a.getBedReservedAt(),
-        false,
-        a.getNotes(),
-        a.getMutualNumber(),
-        a.getMutualCode(),
-        a.getMutualStatus(),
-        a.getIdempotencyKey(),
-        a.getInsuranceCheckedAt(),
-        a.getInsuranceMessage(),
-        a.getCreatedAt(),
-        a.getUpdatedAt());
-  }
-
-  // The two helpers below isolate the SOAP call so this file stays focused.
-  // They delegate to the InsuranceClient bean injected via the controller/bean factory.
-  private com.medgrid.admission.soap.InsuranceClient insuranceBean() {
-    return InsuranceClientHolder.BEAN;
-  }
-
-  private AdmissionDTO toDTOInternal(Admission a) {
-    return toDTO(a);
+            a.getId(),
+            a.getPatient().getId(),
+            a.getPatient().getFirstName(),
+            a.getPatient().getLastName(),
+            a.getStatus(),
+            a.getWard(),
+            a.getBedNumber(),
+            a.getBedReservedAt(),
+            false,
+            a.getNotes(),
+            a.getMutualNumber(),
+            a.getMutualCode(),
+            a.getMutualStatus(),
+            a.getIdempotencyKey(),
+            a.getInsuranceCheckedAt(),
+            a.getInsuranceMessage(),
+            a.getCreatedAt(),
+            a.getUpdatedAt());
   }
 
   public record ReserveBedResult(AdmissionDTO dto, boolean reserved, boolean degraded) {}

@@ -1,0 +1,1 @@
+ALTER TABLE admissions ADD COLUMN claim_number VARCHAR(100);

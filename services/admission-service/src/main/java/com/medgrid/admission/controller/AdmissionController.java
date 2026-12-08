@@ -1,5 +1,5 @@
 package com.medgrid.admission.controller;
-
+import com.medgrid.admission.dto.CloseAdmissionRequest;
 import com.medgrid.admission.dto.AdmissionCreateRequest;
 import com.medgrid.admission.dto.AdmissionDTO;
 import com.medgrid.admission.dto.ConfirmAdmissionRequest;
@@ -72,5 +72,13 @@ public class AdmissionController {
     AdmissionService.ReserveBedResult result = admissionService.reserveBed(id, req);
     HttpStatus status = result.degraded() ? HttpStatus.ACCEPTED : HttpStatus.OK;
     return ResponseEntity.status(status).body(result.dto());
+  }
+  @PostMapping("/{id}/close")
+  public ResponseEntity<AdmissionDTO> closeAdmission(
+          @PathVariable UUID id,
+          @Valid @RequestBody CloseAdmissionRequest req) {
+
+    AdmissionDTO closed = admissionService.closeAdmission(id, req);
+    return ResponseEntity.ok(closed);
   }
 }

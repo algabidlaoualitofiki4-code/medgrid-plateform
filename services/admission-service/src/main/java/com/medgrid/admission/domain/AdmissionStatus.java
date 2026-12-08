@@ -8,5 +8,6 @@ public enum AdmissionStatus {
   EN_ATTENTE_MUTUELLE,
   ADMIS,
   REJETE,
+  CLOTUREE,
   ANNULE
 }
