@@ -23,68 +23,68 @@ import org.springframework.ws.transport.http.HttpUrlConnectionMessageSender;
 @Component
 public class InsuranceClient {
 
-    private static final Logger log = LoggerFactory.getLogger(InsuranceClient.class);
+  private static final Logger log = LoggerFactory.getLogger(InsuranceClient.class);
 
-    private final WebServiceTemplate webServiceTemplate;
-    private final String defaultUri;
+  private final WebServiceTemplate webServiceTemplate;
+  private final String defaultUri;
 
-    public InsuranceClient(
-            @Value("${insurance.service.default-uri:http://localhost:8084/ws/insurance}")
-            String defaultUri,
-            @Value("${medgrid.resilience.insurance-connect-timeout-ms:3000}") long connectTimeoutMs,
-            @Value("${medgrid.resilience.insurance-read-timeout-ms:4000}") long readTimeoutMs) {
-        this.defaultUri = defaultUri;
-        Jaxb2Marshaller marshaller = new Jaxb2Marshaller();
-        marshaller.setClassesToBeBound(InsuranceCheckRequest.class, InsuranceCheckResponse.class);
-        try {
-            marshaller.afterPropertiesSet();
-        } catch (Exception e) {
-            throw new IllegalStateException("Failed to init JAXB marshaller for SOAP client", e);
-        }
-        HttpUrlConnectionMessageSender messageSender = new HttpUrlConnectionMessageSender();
-        messageSender.setConnectionTimeout(Duration.ofMillis(connectTimeoutMs));
-        messageSender.setReadTimeout(Duration.ofMillis(readTimeoutMs));
-
-        this.webServiceTemplate = new WebServiceTemplate(marshaller);
-        this.webServiceTemplate.setDefaultUri(defaultUri);
-        this.webServiceTemplate.setMessageSender(messageSender);
+  public InsuranceClient(
+      @Value("${insurance.service.default-uri:http://localhost:8084/ws/insurance}")
+          String defaultUri,
+      @Value("${medgrid.resilience.insurance-connect-timeout-ms:3000}") long connectTimeoutMs,
+      @Value("${medgrid.resilience.insurance-read-timeout-ms:4000}") long readTimeoutMs) {
+    this.defaultUri = defaultUri;
+    Jaxb2Marshaller marshaller = new Jaxb2Marshaller();
+    marshaller.setClassesToBeBound(InsuranceCheckRequest.class, InsuranceCheckResponse.class);
+    try {
+      marshaller.afterPropertiesSet();
+    } catch (Exception e) {
+      throw new IllegalStateException("Failed to init JAXB marshaller for SOAP client", e);
     }
+    HttpUrlConnectionMessageSender messageSender = new HttpUrlConnectionMessageSender();
+    messageSender.setConnectionTimeout(Duration.ofMillis(connectTimeoutMs));
+    messageSender.setReadTimeout(Duration.ofMillis(readTimeoutMs));
 
-    /**
-     * Verifies insurance coverage for an admission. Falls back to PENDING when the insurance service
-     * is unavailable (circuit open / bulkhead full / timeout / network error).
-     */
-    @CircuitBreaker(name = "insurance", fallbackMethod = "fallbackCheck")
-    @Retry(name = "insurance")
-    @Bulkhead(name = "insurance")
-    public InsuranceCheckResponse checkCoverage(InsuranceCheckRequest request) {
-        log.info(
-                "Calling insurance-service SOAP at {} for admission {}",
-                defaultUri,
-                request.getAdmissionId());
-        Object result = webServiceTemplate.marshalSendAndReceive(request);
-        if (result instanceof InsuranceCheckResponse resp) {
-            return resp;
-        }
-        throw new IllegalStateException(
-                "Unexpected SOAP response type: " + (result == null ? "null" : result.getClass()));
-    }
+    this.webServiceTemplate = new WebServiceTemplate(marshaller);
+    this.webServiceTemplate.setDefaultUri(defaultUri);
+    this.webServiceTemplate.setMessageSender(messageSender);
+  }
 
-    /**
-     * Fallback: insurance service unavailable. Returns PENDING so the saga keeps the admission in
-     * EN_ATTENTE_MUTUELLE and answers HTTP 202.
-     */
-    @SuppressWarnings("unused")
-    private InsuranceCheckResponse fallbackCheck(InsuranceCheckRequest request, Throwable t) {
-        log.warn(
-                "Insurance service unavailable for admission {}: {} — returning PENDING (degraded).",
-                request.getAdmissionId(),
-                t.toString());
-        InsuranceCheckResponse r = new InsuranceCheckResponse();
-        r.setAdmissionId(request.getAdmissionId());
-        r.setStatus("PENDING");
-        r.setMessage(
-                "Insurance service unavailable: " + t.getClass().getSimpleName() + " at " + Instant.now());
-        return r;
+  /**
+   * Verifies insurance coverage for an admission. Falls back to PENDING when the insurance service
+   * is unavailable (circuit open / bulkhead full / timeout / network error).
+   */
+  @CircuitBreaker(name = "insurance", fallbackMethod = "fallbackCheck")
+  @Retry(name = "insurance")
+  @Bulkhead(name = "insurance")
+  public InsuranceCheckResponse checkCoverage(InsuranceCheckRequest request) {
+    log.info(
+        "Calling insurance-service SOAP at {} for admission {}",
+        defaultUri,
+        request.getAdmissionId());
+    Object result = webServiceTemplate.marshalSendAndReceive(request);
+    if (result instanceof InsuranceCheckResponse resp) {
+      return resp;
     }
+    throw new IllegalStateException(
+        "Unexpected SOAP response type: " + (result == null ? "null" : result.getClass()));
+  }
+
+  /**
+   * Fallback: insurance service unavailable. Returns PENDING so the saga keeps the admission in
+   * EN_ATTENTE_MUTUELLE and answers HTTP 202.
+   */
+  @SuppressWarnings("unused")
+  private InsuranceCheckResponse fallbackCheck(InsuranceCheckRequest request, Throwable t) {
+    log.warn(
+        "Insurance service unavailable for admission {}: {} — returning PENDING (degraded).",
+        request.getAdmissionId(),
+        t.toString());
+    InsuranceCheckResponse r = new InsuranceCheckResponse();
+    r.setAdmissionId(request.getAdmissionId());
+    r.setStatus("PENDING");
+    r.setMessage(
+        "Insurance service unavailable: " + t.getClass().getSimpleName() + " at " + Instant.now());
+    return r;
+  }
 }
